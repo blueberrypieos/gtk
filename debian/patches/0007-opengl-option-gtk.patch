@@ -1,0 +1,370 @@
+Description: Make OpenGL optional in GTK and its demos through the opengl option
+ With the opengl option disabled, GtkGLArea shows its error screen, the
+ inspector shows the GL error, and gtk4-demo leaves out the OpenGL area,
+ gears and shadertoy demos.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-19
+---
+diff --git a/demos/gtk-demo/fishbowl.c b/demos/gtk-demo/fishbowl.c
+index 437bcef..d1a6013 100644
+--- a/demos/gtk-demo/fishbowl.c
++++ b/demos/gtk-demo/fishbowl.c
+@@ -4,11 +4,14 @@
+  * It's also a neat little tool to see how fast your computer (or
+  * your GTK version) is.
+  */
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ 
+ #include "gtkfishbowl.h"
++#ifdef GDK_RENDERING_GL
+ #include "gtkgears.h"
++#endif
+ 
+ #include "nodewidget.h"
+ #include "graphwidget.h"
+@@ -143,6 +146,7 @@ create_video (void)
+   return w;
+ }
+ 
++#ifdef GDK_RENDERING_GL
+ static GtkWidget *
+ create_gears (void)
+ {
+@@ -152,6 +156,7 @@ create_gears (void)
+ 
+   return w;
+ }
++#endif
+ 
+ static GtkWidget *
+ create_switch (void)
+@@ -209,7 +214,9 @@ static const struct {
+   { "Spinner",    create_spinner,        NULL },
+   { "Spinbutton", create_spinbutton,     NULL },
+   { "Video",      create_video,          NULL },
++#ifdef GDK_RENDERING_GL
+   { "Gears",      create_gears,          NULL },
++#endif
+   { "Switch",     create_switch,         NULL },
+   { "Menubutton", create_menu_button,    NULL },
+   { "Tiger",      create_tiger,          NULL },
+diff --git a/demos/gtk-demo/meson.build b/demos/gtk-demo/meson.build
+index fe0c240..b05b4e2 100644
+--- a/demos/gtk-demo/meson.build
++++ b/demos/gtk-demo/meson.build
+@@ -1,3 +1,4 @@
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ # These should be in the order you want them to appear in the
+ # demo app, which means alphabetized by demo title, not filename
+ demos = files([
+@@ -35,9 +36,9 @@ demos = files([
+   'fontrendering.c',
+   'font_features.c',
+   'frames.c',
+-  'gears.c',
++  have_gl ? ['gears.c'] : [],
+   'gestures.c',
+-  'glarea.c',
++  have_gl ? ['glarea.c'] : [],
+   'headerbar.c',
+   'hypertext.c',
+   'iconscroll.c',
+@@ -92,7 +93,7 @@ demos = files([
+   'rotated_text.c',
+   'scale.c',
+   'search_entry.c',
+-  'shadertoy.c',
++  have_gl ? ['shadertoy.c'] : [],
+   'shortcuts.c',
+   'shortcut_triggers.c',
+   'sidebar.c',
+@@ -133,8 +134,8 @@ extra_demo_sources = files([
+   'four_point_transform.c',
+   'graphwidget.c',
+   'gtkfishbowl.c',
+-  'gtkshadertoy.c',
+-  'gtkgears.c',
++  have_gl ? ['gtkshadertoy.c'] : [],
++  have_gl ? ['gtkgears.c'] : [],
+   'hsla.c',
+   'imageview.c',
+   'language-names.c',
+diff --git a/gtk/gtkglarea.c b/gtk/gtkglarea.c
+index 8962f0a..bc309e7 100644
+--- a/gtk/gtkglarea.c
++++ b/gtk/gtkglarea.c
+@@ -16,6 +16,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -41,7 +43,9 @@
+ #include <unistd.h>
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ #include <epoxy/gl.h>
++#endif
+ 
+ /**
+  * GtkGLArea:
+@@ -218,8 +222,10 @@ enum {
+   LAST_SIGNAL
+ };
+ 
++#ifdef GDK_RENDERING_GL
+ static void gtk_gl_area_allocate_buffers (GtkGLArea *area);
+ static void gtk_gl_area_allocate_texture (GtkGLArea *area);
++#endif
+ 
+ static guint area_signals[LAST_SIGNAL] = { 0, };
+ 
+@@ -381,9 +387,13 @@ gtk_gl_area_real_create_context (GtkGLArea *area)
+ static void
+ gtk_gl_area_resize (GtkGLArea *area, int width, int height)
+ {
++#ifdef GDK_RENDERING_GL
+   glViewport (0, 0, width, height);
++#endif
+ }
+ 
++#ifdef GDK_RENDERING_GL
++
+ /*
+  * Creates all the buffer objects needed for rendering the scene
+  */
+@@ -566,6 +576,8 @@ gtk_gl_area_allocate_texture (GtkGLArea *area)
+     }
+ }
+ 
++#endif
++
+ /**
+  * gtk_gl_area_attach_buffers:
+  * @area: a `GtkGLArea`
+@@ -590,6 +602,7 @@ gtk_gl_area_attach_buffers (GtkGLArea *area)
+   if (priv->context == NULL)
+     return;
+ 
++#ifdef GDK_RENDERING_GL
+   gtk_gl_area_make_current (area);
+ 
+   if (priv->texture == NULL)
+@@ -617,8 +630,10 @@ gtk_gl_area_attach_buffers (GtkGLArea *area)
+         glFramebufferRenderbuffer (GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
+                                    GL_RENDERBUFFER, priv->depth_stencil_buffer);
+     }
++#endif
+ }
+ 
++#ifdef GDK_RENDERING_GL
+ static void
+ gtk_gl_area_delete_buffers (GtkGLArea *area)
+ {
+@@ -656,6 +671,7 @@ gtk_gl_area_delete_textures (GtkGLArea *area)
+    */
+   g_clear_list (&priv->textures, delete_one_texture);
+ }
++#endif
+ 
+ static void
+ gtk_gl_area_unrealize (GtkWidget *widget)
+@@ -663,6 +679,7 @@ gtk_gl_area_unrealize (GtkWidget *widget)
+   GtkGLArea *area = GTK_GL_AREA (widget);
+   GtkGLAreaPrivate *priv = gtk_gl_area_get_instance_private (area);
+ 
++#ifdef GDK_RENDERING_GL
+   if (priv->context != NULL)
+     {
+       gtk_gl_area_make_current (area);
+@@ -673,6 +690,7 @@ gtk_gl_area_unrealize (GtkWidget *widget)
+       if (priv->context == gdk_gl_context_get_current ())
+         gdk_gl_context_clear_current ();
+     }
++#endif
+ 
+   g_clear_object (&priv->context);
+   g_clear_error (&priv->error);
+@@ -717,6 +735,8 @@ gtk_gl_area_draw_error_screen (GtkGLArea   *area,
+   g_object_unref (layout);
+ }
+ 
++#ifdef GDK_RENDERING_GL
++
+ static void
+ release_gl_texture (gpointer data)
+ {
+@@ -751,6 +771,7 @@ release_dmabuf_texture (gpointer data)
+   if (texture->builder == NULL)
+     g_free (texture);
+ }
++#endif
+ 
+ static void
+ gtk_gl_area_snapshot (GtkWidget   *widget,
+@@ -760,7 +781,9 @@ gtk_gl_area_snapshot (GtkWidget   *widget,
+   GtkGLAreaPrivate *priv = gtk_gl_area_get_instance_private (area);
+   gboolean unused;
+   int w, h, scale;
++#ifdef GDK_RENDERING_GL
+   GLenum status;
++#endif
+ 
+   scale = gtk_widget_get_scale_factor (widget);
+   w = gtk_widget_get_width (widget) * scale;
+@@ -781,6 +804,7 @@ gtk_gl_area_snapshot (GtkWidget   *widget,
+   if (priv->context == NULL)
+     return;
+ 
++#ifdef GDK_RENDERING_GL
+   gtk_gl_area_make_current (area);
+ 
+   gtk_gl_area_attach_buffers (area);
+@@ -864,6 +888,7 @@ gtk_gl_area_snapshot (GtkWidget   *widget,
+     {
+       g_warning ("fb setup not supported (%x)", status);
+     }
++#endif
+ }
+ 
+ static gboolean
+diff --git a/gtk/inspector/general.c b/gtk/inspector/general.c
+index c509985..7a6b2fc 100644
+--- a/gtk/inspector/general.c
++++ b/gtk/inspector/general.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -44,7 +46,9 @@
+ 
+ #include "profile_conf.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include <epoxy/gl.h>
++#endif
+ 
+ #ifdef GDK_WINDOWING_X11
+ #include "x11/gdkx.h"
+@@ -67,7 +71,9 @@
+ 
+ #ifdef GDK_WINDOWING_WAYLAND
+ #include "wayland/gdkwayland.h"
++#ifdef HAVE_EGL
+ #include <epoxy/egl.h>
++#endif
+ #include <xkbcommon/xkbcommon.h>
+ #include "wayland/gdkdisplay-wayland.h"
+ #include "wayland/gdkwaylandcolor-private.h"
+@@ -604,6 +610,7 @@ dump_app_id (GdkDisplay *display,
+ /* }}} */
+ /* {{{ GL */
+ 
++#ifdef GDK_RENDERING_GL
+ static void
+ add_gl_features (GtkInspectorGeneral *gen)
+ {
+@@ -619,6 +626,7 @@ add_gl_features (GtkInspectorGeneral *gen)
+                      0);
+     }
+ }
++#endif
+ 
+ /* unused on some setup, like Mac */
+ static void G_GNUC_UNUSED
+@@ -643,7 +651,7 @@ append_extensions (GtkStringList *list,
+   g_strfreev (items);
+ }
+ 
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL))
++#if defined(HAVE_EGL) && (defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL)))
+ static EGLDisplay
+ get_egl_display (GdkDisplay *display)
+ {
+@@ -695,6 +703,7 @@ init_gl (GtkInspectorGeneral *gen)
+       return;
+     }
+ 
++#ifdef GDK_RENDERING_GL
+   gdk_gl_context_make_current (gdk_display_get_gl_context (gen->display));
+ 
+   glGetIntegerv (GL_NUM_EXTENSIONS, &num_extensions);
+@@ -706,7 +715,7 @@ init_gl (GtkInspectorGeneral *gen)
+       gtk_string_list_append (GTK_STRING_LIST (gen->gl_extensions_list), gl_ext);
+     }
+ 
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL))
++#if defined(HAVE_EGL) && (defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL)))
+   EGLDisplay egl_display = get_egl_display (gen->display);
+   if (egl_display)
+     {
+@@ -794,6 +803,7 @@ G_GNUC_END_IGNORE_DEPRECATIONS
+   gtk_label_set_text (GTK_LABEL (gen->glsl_version), (const char *) glGetString (GL_SHADING_LANGUAGE_VERSION));
+ 
+   add_gl_features (gen);
++#endif
+ }
+ 
+ static void
+@@ -815,11 +825,12 @@ dump_gl (GdkDisplay *display,
+       return;
+     }
+ 
++#ifdef GDK_RENDERING_GL
+   gdk_gl_context_make_current (gdk_display_get_gl_context (display));
+ 
+   ext = g_string_new ("");
+ 
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL))
++#if defined(HAVE_EGL) && (defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND) || (defined(GDK_WINDOWING_WIN32) && defined(GDK_WIN32_ENABLE_EGL)))
+   EGLDisplay egl_display = get_egl_display (display);
+   if (egl_display)
+     {
+@@ -944,6 +955,7 @@ G_GNUC_END_IGNORE_DEPRECATIONS
+         g_string_append_printf (string, "%s%s", i > 0 ? "<br>" : "", gdk_gl_feature_keys[i].key);
+     }
+   g_string_append (string, " |\n");
++#endif
+ }
+ 
+ /* }}} */
+diff --git a/gtk/inspector/recorder.c b/gtk/inspector/recorder.c
+index a61331d..10fb0ea 100644
+--- a/gtk/inspector/recorder.c
++++ b/gtk/inspector/recorder.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -978,12 +980,14 @@ add_texture_rows (GListStore *store,
+           break;
+         }
+     }
++#ifdef GDK_RENDERING_GL
+   else if (GDK_IS_GL_TEXTURE (texture))
+     {
+       add_uint_row (store, "Texture Id", gdk_gl_texture_get_id (GDK_GL_TEXTURE (texture)));
+       add_text_row (store, "Mipmap", gdk_gl_texture_has_mipmap (GDK_GL_TEXTURE (texture)) ? "yes" : "no");
+       add_text_row (store, "Sync", gdk_gl_texture_get_sync (GDK_GL_TEXTURE (texture)) ? "yes" : "no");
+     }
++#endif
+   else if (GDK_IS_DMABUF_TEXTURE (texture))
+     {
+       const GdkDmabuf *dmabuf = gdk_dmabuf_texture_get_dmabuf (GDK_DMABUF_TEXTURE (texture));

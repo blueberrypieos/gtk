@@ -1,0 +1,615 @@
+Description: Build the Wayland backend on Darwin
+ meson.build keeps the Wayland backend on Darwin. The code that checked
+ __APPLE__ checks GDK_WINDOWING_MACOS, so a Darwin build with the Wayland
+ backend follows the Wayland conventions.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-19
+---
+diff --git a/meson.build b/meson.build
+index 7d862ba..1ef5eae 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,3 +1,4 @@
++# Modified 2026-12-19: builds the Wayland backend on Darwin (LGPL-2.1 section 2(b)).
+ project('gtk', 'c',
+         version: '4.24.2',
+         default_options: [
+@@ -156,7 +157,6 @@ endif
+ os_unix = not os_win32
+ 
+ if os_darwin
+-  wayland_enabled = false
+   x11_enabled = false
+ else
+   macos_enabled = false
+diff --git a/gdk/gdkcontentdeserializer.c b/gdk/gdkcontentdeserializer.c
+index a6bf019..728bfe4 100644
+--- a/gdk/gdkcontentdeserializer.c
++++ b/gdk/gdkcontentdeserializer.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -987,7 +989,7 @@ gdk_content_init_deserializers (void)
+                                      NULL,
+                                      NULL);
+ 
+-#if defined(G_OS_UNIX) && !defined(__APPLE__)
++#if defined(G_OS_UNIX) && !defined (GDK_WINDOWING_MACOS)
+   file_transfer_portal_register ();
+ #endif
+ 
+diff --git a/gdk/gdkcontentserializer.c b/gdk/gdkcontentserializer.c
+index f7f8ae3..30d567d 100644
+--- a/gdk/gdkcontentserializer.c
++++ b/gdk/gdkcontentserializer.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -1077,7 +1079,7 @@ gdk_content_init_serializers (void)
+                                    NULL,
+                                    NULL);
+ 
+-#if defined(G_OS_UNIX) && !defined(__APPLE__)
++#if defined(G_OS_UNIX) && !defined (GDK_WINDOWING_MACOS)
+   file_transfer_portal_register ();
+ #endif
+ 
+diff --git a/gdk/gdkevents.c b/gdk/gdkevents.c
+index c6e5eee..9482c3a 100644
+--- a/gdk/gdkevents.c
++++ b/gdk/gdkevents.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ /*
+@@ -998,7 +1000,7 @@ gdk_event_triggers_context_menu (GdkEvent *event)
+           ! (bevent->state & (GDK_BUTTON1_MASK | GDK_BUTTON2_MASK)))
+         return TRUE;
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+       if (bevent->button == GDK_BUTTON_PRIMARY &&
+           (bevent->state & GDK_CONTROL_MASK) &&
+           ! (bevent->state & (GDK_BUTTON1_MASK | GDK_BUTTON2_MASK)))
+diff --git a/gdk/gdkvulkancontext.c b/gdk/gdkvulkancontext.c
+index add988d..5d79d24 100644
+--- a/gdk/gdkvulkancontext.c
++++ b/gdk/gdkvulkancontext.c
+@@ -16,11 +16,13 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+ #define VK_ENABLE_BETA_EXTENSIONS
+ #endif
+ 
+diff --git a/gtk/deprecated/gtkiconview.c b/gtk/deprecated/gtkiconview.c
+index 4caa6df..4c452f8 100644
+--- a/gtk/deprecated/gtkiconview.c
++++ b/gtk/deprecated/gtkiconview.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -762,7 +764,7 @@ gtk_icon_view_class_init (GtkIconViewClass *klass)
+ 
+   /* Key bindings */
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_a, GDK_META_MASK,
+ 				       "select-all",
+@@ -2038,7 +2040,7 @@ gtk_icon_view_button_press (GtkGestureClick *gesture,
+   if (button == GDK_BUTTON_PRIMARY)
+     {
+       GdkModifierType extend_mod_mask = GDK_SHIFT_MASK;
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+       GdkModifierType modify_mod_mask = GDK_META_MASK;
+ #else
+       GdkModifierType modify_mod_mask = GDK_CONTROL_MASK;
+diff --git a/gtk/deprecated/gtkshortcutswindow.c b/gtk/deprecated/gtkshortcutswindow.c
+index 559f905..c6616d8 100644
+--- a/gtk/deprecated/gtkshortcutswindow.c
++++ b/gtk/deprecated/gtkshortcutswindow.c
+@@ -14,6 +14,8 @@
+  *
+  *  You should have received a copy of the GNU Library General Public
+  *  License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -864,7 +866,7 @@ gtk_shortcuts_window_class_init (GtkShortcutsWindowClass *klass)
+                                        "close",
+                                        NULL);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_f, GDK_META_MASK,
+                                        "search",
+diff --git a/gtk/deprecated/gtktreeview.c b/gtk/deprecated/gtktreeview.c
+index 2f0db6d..c573f98 100644
+--- a/gtk/deprecated/gtktreeview.c
++++ b/gtk/deprecated/gtktreeview.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ 
+@@ -1482,7 +1484,7 @@ gtk_tree_view_class_init (GtkTreeViewClass *class)
+   gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_KP_Space, GDK_CONTROL_MASK, "toggle-cursor-row", NULL);
+ 
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_a, GDK_META_MASK, "select-all", NULL);
+   gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_A, GDK_META_MASK | GDK_SHIFT_MASK, "unselect-all", NULL);
+ #else
+@@ -2690,7 +2692,7 @@ get_current_selection_modifiers (GtkEventController *controller,
+ 
+   state = gtk_event_controller_get_current_event_state (controller);
+   *modify = (state & GDK_CONTROL_MASK) != 0;
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   *modify = *modify | ((state & GDK_META_MASK) != 0);
+ #endif
+   *extend = (state & GDK_SHIFT_MASK) != 0;
+@@ -13759,7 +13761,7 @@ gtk_tree_view_search_key_pressed (GtkEventControllerKey *key,
+ {
+   GtkTreeViewPrivate *priv = gtk_tree_view_get_instance_private (tree_view);
+   GtkWidget *widget = priv->search_entry;
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   GdkModifierType default_accel = GDK_META_MASK;
+ #else
+   GdkModifierType default_accel = GDK_CONTROL_MASK;
+diff --git a/gtk/gtkapplication.c b/gtk/gtkapplication.c
+index 8022fd5..1ded0bd 100644
+--- a/gtk/gtkapplication.c
++++ b/gtk/gtkapplication.c
+@@ -16,6 +16,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Author: Ryan Lortie <desrt@desrt.ca>
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -280,7 +282,7 @@ gtk_application_load_resources (GtkApplication *application)
+     path = g_strconcat (base_path, optional_slash, "gtk/help-overlay.ui", NULL);
+     if (g_resources_get_info (path, G_RESOURCE_LOOKUP_FLAGS_NONE, NULL, NULL, NULL))
+       {
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+         const char * const accels[] = { "<Meta>question", NULL };
+ #else
+         const char * const accels[] = { "<Control>question", NULL };
+diff --git a/gtk/gtkcalendar.c b/gtk/gtkcalendar.c
+index 5952459..2994f61 100644
+--- a/gtk/gtkcalendar.c
++++ b/gtk/gtkcalendar.c
+@@ -16,6 +16,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ /*
+@@ -1460,7 +1462,7 @@ gtk_calendar_key_controller_key_pressed (GtkEventControllerKey *controller,
+   GtkCalendar *calendar = GTK_CALENDAR (widget);
+   int return_val;
+   int row, col, day;
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   GdkModifierType modifier = GDK_META_MASK;
+ #else
+   GdkModifierType modifier = GDK_CONTROL_MASK;
+diff --git a/gtk/gtkcolorpicker.c b/gtk/gtkcolorpicker.c
+index a924b6c..9bff67e 100644
+--- a/gtk/gtkcolorpicker.c
++++ b/gtk/gtkcolorpicker.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -22,7 +24,7 @@
+ #include "gtkcolorpickershellprivate.h"
+ #include "gtkcolorpickerkwinprivate.h"
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+ #include "gtkcolorpickerquartzprivate.h"
+ #endif
+ 
+@@ -62,14 +64,14 @@ gtk_color_picker_new (void)
+ {
+   GtkColorPicker *picker = NULL;
+ 
+-#if defined (G_OS_UNIX) && !defined(__APPLE__)
++#if defined (G_OS_UNIX) && !defined (GDK_WINDOWING_MACOS)
+   if (!picker)
+     picker = gtk_color_picker_portal_new ();
+   if (!picker)
+     picker = gtk_color_picker_shell_new ();
+   if (!picker)
+     picker = gtk_color_picker_kwin_new ();
+-#elif defined (__APPLE__)
++#elif defined (GDK_WINDOWING_MACOS)
+   if (!picker)
+     picker = gtk_color_picker_quartz_new ();
+ #elif defined (G_OS_WIN32)
+diff --git a/gtk/gtklabel.c b/gtk/gtklabel.c
+index 7794033..2fa811f 100644
+--- a/gtk/gtklabel.c
++++ b/gtk/gtklabel.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.Free
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ /*
+@@ -2782,7 +2784,7 @@ gtk_label_class_init (GtkLabelClass *class)
+                     GTK_MOVEMENT_WORDS, -1);
+ 
+   /* select all */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding (widget_class,
+                                 GDK_KEY_a, GDK_META_MASK,
+                                 (GtkShortcutFunc) gtk_label_select_all,
+@@ -2799,7 +2801,7 @@ gtk_label_class_init (GtkLabelClass *class)
+ #endif
+ 
+   /* unselect all */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_a, GDK_SHIFT_MASK | GDK_META_MASK,
+                                        "move-cursor",
+@@ -2834,7 +2836,7 @@ gtk_label_class_init (GtkLabelClass *class)
+   add_move_binding (widget_class, GDK_KEY_End, GDK_CONTROL_MASK,
+                     GTK_MOVEMENT_BUFFER_ENDS, 1);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   add_move_binding (widget_class, GDK_KEY_Right, GDK_ALT_MASK,
+                     GTK_MOVEMENT_WORDS, 1);
+ 
+@@ -2855,7 +2857,7 @@ gtk_label_class_init (GtkLabelClass *class)
+ #endif
+ 
+   /* copy */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_c, GDK_META_MASK,
+                                        "copy-clipboard",
+diff --git a/gtk/gtklistbase.c b/gtk/gtklistbase.c
+index 2a6931a..c37fb33 100644
+--- a/gtk/gtklistbase.c
++++ b/gtk/gtklistbase.c
+@@ -15,6 +15,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authors: Benjamin Otte <otte@gnome.org>
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -1382,7 +1384,7 @@ gtk_list_base_class_init (GtkListBaseClass *klass)
+   gtk_list_base_add_custom_move_binding (widget_class, GDK_KEY_Page_Up, gtk_list_base_move_cursor_page_up);
+   gtk_list_base_add_custom_move_binding (widget_class, GDK_KEY_Page_Down, gtk_list_base_move_cursor_page_down);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_a, GDK_META_MASK, "list.select-all", NULL);
+   gtk_widget_class_add_binding_action (widget_class, GDK_KEY_A, GDK_META_MASK | GDK_SHIFT_MASK, "list.unselect-all", NULL);
+ #else
+@@ -1924,7 +1926,7 @@ get_selection_modifiers (GtkGesture *gesture,
+   if ((state & GDK_SHIFT_MASK) == GDK_SHIFT_MASK)
+     *extend = TRUE;
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   if ((state & GDK_META_MASK) == GDK_META_MASK)
+     *modify = TRUE;
+ #endif
+diff --git a/gtk/gtklistbox.c b/gtk/gtklistbox.c
+index 1fe3017..9bc30b0 100644
+--- a/gtk/gtklistbox.c
++++ b/gtk/gtklistbox.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -754,7 +756,7 @@ gtk_list_box_class_init (GtkListBoxClass *klass)
+                                        GDK_KEY_space, GDK_CONTROL_MASK,
+                                        "toggle-cursor-row", NULL);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_a, GDK_META_MASK,
+                                        "select-all",
+@@ -1975,7 +1977,7 @@ gtk_list_box_click_gesture_released (GtkGestureClick *gesture,
+           state = gdk_event_get_modifier_state (event);
+           extend = (state & GDK_SHIFT_MASK) != 0;
+           modify = (state & GDK_CONTROL_MASK) != 0;
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+           modify = modify | ((state & GDK_META_MASK) != 0);
+ #endif
+           source = gdk_device_get_source (gdk_event_get_device (event));
+diff --git a/gtk/gtklistfactorywidget.c b/gtk/gtklistfactorywidget.c
+index 504799f..d6020fc 100644
+--- a/gtk/gtklistfactorywidget.c
++++ b/gtk/gtklistfactorywidget.c
+@@ -15,6 +15,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authors: Benjamin Otte <otte@gnome.org>
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -454,7 +456,7 @@ gtk_list_factory_widget_click_gesture_released (GtkGestureClick      *gesture,
+       state = gdk_event_get_modifier_state (event);
+       extend = (state & GDK_SHIFT_MASK) != 0;
+       modify = (state & GDK_CONTROL_MASK) != 0;
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+       modify = modify | ((state & GDK_META_MASK) != 0);
+ #endif
+ 
+diff --git a/gtk/gtksearchentry.c b/gtk/gtksearchentry.c
+index 92114f6..a762b4f 100644
+--- a/gtk/gtksearchentry.c
++++ b/gtk/gtksearchentry.c
+@@ -16,6 +16,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ /*
+@@ -675,7 +677,7 @@ gtk_search_entry_class_init (GtkSearchEntryClass *klass)
+                   NULL,
+                   G_TYPE_NONE, 0);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_g, GDK_META_MASK,
+                                        "next-match",
+diff --git a/gtk/gtktext.c b/gtk/gtktext.c
+index c250ed6..5c20c1b 100644
+--- a/gtk/gtktext.c
++++ b/gtk/gtktext.c
+@@ -17,6 +17,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -1459,7 +1461,7 @@ gtk_text_class_init (GtkTextClass *class)
+   add_move_binding (widget_class, GDK_KEY_End, GDK_CONTROL_MASK,
+                     GTK_MOVEMENT_BUFFER_ENDS, 1);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   add_move_binding (widget_class, GDK_KEY_Right, GDK_ALT_MASK,
+                     GTK_MOVEMENT_WORDS, 1);
+ 
+@@ -1480,7 +1482,7 @@ gtk_text_class_init (GtkTextClass *class)
+ #endif
+ 
+   /* Select all */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding (widget_class,
+                                 GDK_KEY_a, GDK_META_MASK,
+                                 (GtkShortcutFunc) gtk_text_select_all,
+@@ -1498,7 +1500,7 @@ gtk_text_class_init (GtkTextClass *class)
+ #endif
+ 
+   /* Unselect all */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_a, GDK_SHIFT_MASK | GDK_META_MASK,
+                                        "move-cursor",
+@@ -1541,7 +1543,7 @@ gtk_text_class_init (GtkTextClass *class)
+                                        "backspace",
+                                        NULL);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_Delete, GDK_ALT_MASK,
+                                        "delete-from-cursor",
+@@ -1573,7 +1575,7 @@ gtk_text_class_init (GtkTextClass *class)
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_Paste, GDK_NO_MODIFIER_MASK,
+                                        "paste-clipboard", NULL);
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_x, GDK_META_MASK,
+                                        "cut-clipboard", NULL);
+@@ -1627,7 +1629,7 @@ gtk_text_class_init (GtkTextClass *class)
+   gtk_widget_class_add_binding_action (widget_class,
+                                        GDK_KEY_Redo, GDK_NO_MODIFIER_MASK,
+                                        "text.redo", NULL);
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_action (widget_class,
+                                        GDK_KEY_z, GDK_META_MASK,
+                                        "text.undo", NULL);
+diff --git a/gtk/gtktextview.c b/gtk/gtktextview.c
+index f38e047..19f2a6a 100644
+--- a/gtk/gtktextview.c
++++ b/gtk/gtktextview.c
+@@ -14,6 +14,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ /*
+@@ -1747,7 +1749,7 @@ gtk_text_view_class_init (GtkTextViewClass *klass)
+   add_move_binding (widget_class, GDK_KEY_Page_Down, GDK_CONTROL_MASK,
+                     GTK_MOVEMENT_HORIZONTAL_PAGES, 1);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   add_move_binding (widget_class, GDK_KEY_Right, GDK_ALT_MASK,
+                     GTK_MOVEMENT_WORDS, 1);
+ 
+@@ -1768,7 +1770,7 @@ gtk_text_view_class_init (GtkTextViewClass *klass)
+ #endif
+ 
+   /* Select all */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_a, GDK_META_MASK,
+                                        "select-all",
+@@ -1786,7 +1788,7 @@ gtk_text_view_class_init (GtkTextViewClass *klass)
+ #endif
+ 
+   /* Unselect all */
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_a, GDK_SHIFT_MASK | GDK_META_MASK,
+                                        "select-all",
+@@ -1828,7 +1830,7 @@ gtk_text_view_class_init (GtkTextViewClass *klass)
+                                        "delete-from-cursor",
+                                        "(ii)", GTK_DELETE_WORD_ENDS, -1);
+ 
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_Delete, GDK_CONTROL_MASK,
+                                        "delete-from-cursor",
+@@ -1860,7 +1862,7 @@ gtk_text_view_class_init (GtkTextViewClass *klass)
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_Paste, GDK_NO_MODIFIER_MASK,
+                                        "paste-clipboard", NULL);
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_signal (widget_class,
+                                        GDK_KEY_x, GDK_META_MASK,
+                                        "cut-clipboard", NULL);
+@@ -1901,7 +1903,7 @@ gtk_text_view_class_init (GtkTextViewClass *klass)
+   gtk_widget_class_add_binding_action (widget_class,
+                                        GDK_KEY_Redo, GDK_NO_MODIFIER_MASK,
+                                        "text.redo", NULL);
+-#ifdef __APPLE__
++#ifdef GDK_WINDOWING_MACOS
+   gtk_widget_class_add_binding_action (widget_class,
+                                        GDK_KEY_z, GDK_META_MASK,
+                                        "text.undo", NULL);
+diff --git a/tools/gtk-launch.c b/tools/gtk-launch.c
+index 04f1037..9fabd20 100644
+--- a/tools/gtk-launch.c
++++ b/tools/gtk-launch.c
+@@ -16,6 +16,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Author: Tomas Bzatek <tbzatek@redhat.com>
++ *
++ * Modified 2026-12-19: follows the Wayland conventions on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include <config.h>
+@@ -28,7 +30,7 @@
+ #include <glib.h>
+ #include <glib/gi18n.h>
+ #include <gio/gio.h>
+-#if defined(HAVE_GIO_UNIX) && !defined(__APPLE__)
++#if defined(HAVE_GIO_UNIX) && !defined (GDK_WINDOWING_MACOS)
+ #include <gio/gdesktopappinfo.h>
+ #endif
+ #include <gtk.h>
+@@ -49,7 +51,7 @@ main (int argc, char *argv[])
+   GOptionContext *context = NULL;
+   char *summary;
+   char *app_name;
+-#if defined(HAVE_GIO_UNIX) && !defined(__APPLE__)
++#if defined(HAVE_GIO_UNIX) && !defined (GDK_WINDOWING_MACOS)
+   char *desktop_file_name;
+ #endif
+ #ifdef G_OS_UNIX
+@@ -117,7 +119,7 @@ main (int argc, char *argv[])
+   gtk_init ();
+ 
+   app_name = *args;
+-#if defined(HAVE_GIO_UNIX) && !defined(__APPLE__)
++#if defined(HAVE_GIO_UNIX) && !defined (GDK_WINDOWING_MACOS)
+   bus_name = g_strdup (app_name);
+   if (g_str_has_suffix (app_name, ".desktop"))
+     {

@@ -1,0 +1,1046 @@
+Description: Make OpenGL optional in GSK through the opengl option
+ With the opengl option disabled, the GPU renderer builds its Vulkan
+ backend only. GskGLRenderer fails to realize with
+ GDK_GL_ERROR_NOT_AVAILABLE, and GSK picks its renderer from the rest of
+ the default list. GSK_RENDERER=help lists the GL renderer names as
+ disabled, and GSK_RENDERER=gl is ignored with a warning.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-20
+---
+diff --git a/gsk/gpu/gskglrenderer.c b/gsk/gpu/gskglrenderer.c
+index 79e7ec5..3dca334 100644
+--- a/gsk/gpu/gskglrenderer.c
++++ b/gsk/gpu/gskglrenderer.c
+@@ -1,12 +1,15 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskglrenderer.h"
+ 
+ #include "gskgpuimageprivate.h"
+ #include "gskgpurendererprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gskgldeviceprivate.h"
+ #include "gskglframeprivate.h"
+ #include "gskglimageprivate.h"
++#endif
+ 
+ #include "gdk/gdkdisplayprivate.h"
+ #include "gdk/gdkdmabufeglprivate.h"
+@@ -35,6 +38,7 @@ struct _GskGLRendererClass
+ 
+ G_DEFINE_TYPE (GskGLRenderer, gsk_gl_renderer, GSK_TYPE_GPU_RENDERER)
+ 
++#ifdef GDK_RENDERING_GL
+ static GdkDrawContext *
+ gsk_gl_renderer_create_context (GskGpuRenderer       *renderer,
+                                 GdkDisplay           *display,
+@@ -131,11 +135,28 @@ gsk_gl_renderer_unrealize (GskRenderer *renderer)
+   GSK_RENDERER_CLASS (gsk_gl_renderer_parent_class)->unrealize (renderer);
+ }
+ 
++#else /* !GDK_RENDERING_GL */
++
++static gboolean
++gsk_gl_renderer_realize (GskRenderer  *renderer,
++                         GdkDisplay   *display,
++                         GdkSurface   *surface,
++                         gboolean      attach,
++                         GError      **error)
++{
++  g_set_error_literal (error, GDK_GL_ERROR, GDK_GL_ERROR_NOT_AVAILABLE,
++                       _("OpenGL support disabled during GTK build"));
++
++  return FALSE;
++}
++#endif /* GDK_RENDERING_GL */
++
+ static void
+ gsk_gl_renderer_class_init (GskGLRendererClass *klass)
+ {
+-  GskGpuRendererClass *gpu_renderer_class = GSK_GPU_RENDERER_CLASS (klass);
+   GskRendererClass *renderer_class = GSK_RENDERER_CLASS (klass);
++#ifdef GDK_RENDERING_GL
++  GskGpuRendererClass *gpu_renderer_class = GSK_GPU_RENDERER_CLASS (klass);
+ 
+   gpu_renderer_class->frame_type = GSK_TYPE_GL_FRAME;
+   gpu_renderer_class->profile_frame_type = GSK_TYPE_GL_FRAME; /* unused */
+@@ -148,6 +169,9 @@ gsk_gl_renderer_class_init (GskGLRendererClass *klass)
+   gpu_renderer_class->get_backbuffer = gsk_gl_renderer_get_backbuffer;
+ 
+   renderer_class->unrealize = gsk_gl_renderer_unrealize;
++#else
++  renderer_class->realize = gsk_gl_renderer_realize;
++#endif
+ }
+ 
+ static void
+diff --git a/gsk/gpu/gskgpublendop.c b/gsk/gpu/gskgpublendop.c
+index 39cab3b..56d2d23 100644
+--- a/gsk/gpu/gskgpublendop.c
++++ b/gsk/gpu/gskgpublendop.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpublendopprivate.h"
+@@ -76,6 +77,7 @@ gsk_gpu_blend_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_blend_op_gl_command (GskGpuOp          *op,
+                              GskGpuFrame       *frame,
+@@ -131,6 +133,7 @@ gsk_gpu_blend_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_BLEND_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuBlendOp),
+@@ -140,7 +143,9 @@ static const GskGpuOpClass GSK_GPU_BLEND_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_blend_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_blend_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpublitop.c b/gsk/gpu/gskgpublitop.c
+index 3aeb008..e53527b 100644
+--- a/gsk/gpu/gskgpublitop.c
++++ b/gsk/gpu/gskgpublitop.c
+@@ -1,8 +1,11 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpublitopprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include "gskglimageprivate.h"
++#endif
+ #include "gskgpuframeprivate.h"
+ #include "gskgpuprintprivate.h"
+ #ifdef GDK_RENDERING_VULKAN
+@@ -145,6 +148,7 @@ gsk_gpu_blit_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_blit_op_gl_command (GskGpuOp          *op,
+                             GskGpuFrame       *frame,
+@@ -190,6 +194,7 @@ gsk_gpu_blit_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_BLIT_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuBlitOp),
+@@ -199,7 +204,9 @@ static const GskGpuOpClass GSK_GPU_BLIT_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_blit_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_blit_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpucache.c b/gsk/gpu/gskgpucache.c
+index f2ce2e5..2273c63 100644
+--- a/gsk/gpu/gskgpucache.c
++++ b/gsk/gpu/gskgpucache.c
+@@ -1,9 +1,12 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpucacheprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include "gskgldeviceprivate.h"
+ #include "gskglpipelineprivate.h"
++#endif
+ #include "gskgpucachedatlasprivate.h"
+ #include "gskgpucachedglyphprivate.h"
+ #include "gskgpucachedfillprivate.h"
+@@ -513,10 +516,15 @@ gsk_gpu_cache_dispose (GObject *object)
+     }
+   else
+ #endif
++#ifdef GDK_RENDERING_GL
+   if (GSK_IS_GL_DEVICE (self->device))
+     {
+       gsk_gl_pipeline_finish_cache (self);
+     }
++#else
++    {
++    }
++#endif
+   gsk_gpu_cached_glyph_finish_cache (self);
+   gsk_gpu_cached_tile_finish_cache (self);
+   gsk_gpu_cached_atlas_finish_cache (self);
+@@ -610,10 +618,15 @@ gsk_gpu_cache_init_caches (GskGpuCache *self)
+     }
+   else
+ #endif
++#ifdef GDK_RENDERING_GL
+   if (GSK_IS_GL_DEVICE (self->device))
+     {
+       gsk_gl_pipeline_init_cache (self);
+     }
++#else
++    {
++    }
++#endif
+   gsk_gpu_cached_fill_init_cache (self);
+   gsk_gpu_cached_stroke_init_cache (self);
+ }
+diff --git a/gsk/gpu/gskgpuclearop.c b/gsk/gpu/gskgpuclearop.c
+index 0783f66..5c7d769 100644
+--- a/gsk/gpu/gskgpuclearop.c
++++ b/gsk/gpu/gskgpuclearop.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpuclearopprivate.h"
+@@ -69,6 +70,7 @@ gsk_gpu_clear_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_clear_op_gl_command (GskGpuOp          *op,
+                              GskGpuFrame       *frame,
+@@ -91,6 +93,7 @@ gsk_gpu_clear_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_CLEAR_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuClearOp),
+@@ -100,7 +103,9 @@ static const GskGpuOpClass GSK_GPU_CLEAR_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_clear_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_clear_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpudownloadop.c b/gsk/gpu/gskgpudownloadop.c
+index 836f634..640504b 100644
+--- a/gsk/gpu/gskgpudownloadop.c
++++ b/gsk/gpu/gskgpudownloadop.c
+@@ -1,9 +1,12 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpudownloadopprivate.h"
+ 
+ #include "gskgpuframeprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gskglimageprivate.h"
++#endif
+ #include "gskgpuimageprivate.h"
+ #include "gskgpuprintprivate.h"
+ #include "gskgpuutilsprivate.h"
+@@ -19,7 +22,9 @@
+ #include "gdk/gdkdisplayprivate.h"
+ #include "gdk/gdkdmabuftexturebuilderprivate.h"
+ #include "gdk/gdkdmabuftextureprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gdk/gdkglcontextprivate.h"
++#endif
+ #include "gdk/gdkmemorytextureprivate.h"
+ 
+ #ifdef HAVE_DMABUF
+@@ -262,6 +267,7 @@ gsk_gpu_download_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ typedef struct _GskGLTextureData GskGLTextureData;
+ 
+ struct _GskGLTextureData
+@@ -291,6 +297,7 @@ gsk_gl_texture_data_free (gpointer user_data)
+ 
+   g_free (data);
+ }
++#endif
+ 
+ #ifdef HAVE_DMABUF
+ typedef struct
+@@ -308,6 +315,7 @@ release_dmabuf_texture (gpointer data)
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_download_op_gl_command (GskGpuOp          *op,
+                                 GskGpuFrame       *frame,
+@@ -380,6 +388,7 @@ gsk_gpu_download_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_DOWNLOAD_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuDownloadOp),
+@@ -389,7 +398,9 @@ static const GskGpuOpClass GSK_GPU_DOWNLOAD_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_download_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_download_op_gl_command
++#endif
+ };
+ 
+ void
+@@ -492,6 +503,7 @@ gsk_gpu_download_into_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_download_into_op_gl_command (GskGpuOp          *op,
+                                      GskGpuFrame       *frame,
+@@ -515,6 +527,7 @@ gsk_gpu_download_into_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_DOWNLOAD_INTO_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuDownloadIntoOp),
+@@ -524,7 +537,9 @@ static const GskGpuOpClass GSK_GPU_DOWNLOAD_INTO_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_download_into_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_download_into_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpuglobalsop.c b/gsk/gpu/gskgpuglobalsop.c
+index 0470d08..cf18d8f 100644
+--- a/gsk/gpu/gskgpuglobalsop.c
++++ b/gsk/gpu/gskgpuglobalsop.c
+@@ -1,8 +1,11 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpuglobalsopprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include "gskglbufferprivate.h"
++#endif
+ #include "gskgpuframeprivate.h"
+ #include "gskgpuprintprivate.h"
+ #include "gskroundedrectprivate.h"
+@@ -70,6 +73,7 @@ gsk_gpu_globals_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_globals_op_gl_command (GskGpuOp          *op,
+                                GskGpuFrame       *frame,
+@@ -87,6 +91,7 @@ gsk_gpu_globals_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_GLOBALS_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuGlobalsOp),
+@@ -96,7 +101,9 @@ static const GskGpuOpClass GSK_GPU_GLOBALS_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_globals_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_globals_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpumipmapop.c b/gsk/gpu/gskgpumipmapop.c
+index 28e3631..f5e5d5c 100644
+--- a/gsk/gpu/gskgpumipmapop.c
++++ b/gsk/gpu/gskgpumipmapop.c
+@@ -1,8 +1,11 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpumipmapopprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include "gskglimageprivate.h"
++#endif
+ #include "gskgpuframeprivate.h"
+ #include "gskgpuprintprivate.h"
+ #include "gskgpuutilsprivate.h"
+@@ -151,6 +154,7 @@ gsk_gpu_mipmap_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_mipmap_op_gl_command (GskGpuOp          *op,
+                               GskGpuFrame       *frame,
+@@ -166,6 +170,7 @@ gsk_gpu_mipmap_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_MIPMAP_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuMipmapOp),
+@@ -175,7 +180,9 @@ static const GskGpuOpClass GSK_GPU_MIPMAP_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_mipmap_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_mipmap_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpuop.c b/gsk/gpu/gskgpuop.c
+index 8ecce17..5320756 100644
+--- a/gsk/gpu/gskgpuop.c
++++ b/gsk/gpu/gskgpuop.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpuopprivate.h"
+@@ -29,6 +30,7 @@ gsk_gpu_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ GskGpuOp *
+ gsk_gpu_op_gl_command (GskGpuOp          *op,
+                        GskGpuFrame       *frame,
+@@ -36,4 +38,5 @@ gsk_gpu_op_gl_command (GskGpuOp          *op,
+ {
+   return op->op_class->gl_command (op, frame, state);
+ }
++#endif
+ 
+diff --git a/gsk/gpu/gskgpuopprivate.h b/gsk/gpu/gskgpuopprivate.h
+index 0d00ed7..6aeeeee 100644
+--- a/gsk/gpu/gskgpuopprivate.h
++++ b/gsk/gpu/gskgpuopprivate.h
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #pragma once
+ 
+ #include <gdk/gdk.h>
+@@ -20,6 +21,7 @@ typedef enum
+ typedef struct _GskGLCommandState GskGLCommandState;
+ typedef struct _GskVulkanCommandState GskVulkanCommandState;
+ 
++#ifdef GDK_RENDERING_GL
+ struct _GskGLCommandState
+ {
+   gsize flip_y;
+@@ -35,6 +37,7 @@ struct _GskGLCommandState
+   GskGpuSampler current_samplers[2];
+   GskGpuImage *clip_mask;
+ };
++#endif
+ 
+ #ifdef GDK_RENDERING_VULKAN
+ struct _GskVulkanCommandState
+@@ -77,9 +80,11 @@ struct _GskGpuOpClass
+                                                                          GskGpuFrame            *frame,
+                                                                          GskVulkanCommandState  *state);
+ #endif
++#ifdef GDK_RENDERING_GL
+   GskGpuOp *            (* gl_command)                                  (GskGpuOp               *op,
+                                                                          GskGpuFrame            *frame,
+                                                                          GskGLCommandState      *state);
++#endif
+ };
+ 
+ /* ensures alignment of ops to multiples of 16 bytes - and that makes graphene happy */
+@@ -97,9 +102,11 @@ GskGpuOp *              gsk_gpu_op_vk_command                           (GskGpuO
+                                                                          GskGpuFrame            *frame,
+                                                                          GskVulkanCommandState  *state);
+ #endif
++#ifdef GDK_RENDERING_GL
+ GskGpuOp *              gsk_gpu_op_gl_command                           (GskGpuOp               *op,
+                                                                          GskGpuFrame            *frame,
+                                                                          GskGLCommandState      *state);
++#endif
+ 
+ G_END_DECLS
+ 
+diff --git a/gsk/gpu/gskgpurenderpass.c b/gsk/gpu/gskgpurenderpass.c
+index d5d8da4..6560da7 100644
+--- a/gsk/gpu/gskgpurenderpass.c
++++ b/gsk/gpu/gskgpurenderpass.c
+@@ -1,8 +1,11 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpurenderpassprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include "gskglimageprivate.h"
++#endif
+ #include "gskgpublendopprivate.h"
+ #include "gskgpuborderopprivate.h"
+ #include "gskgpucoloropprivate.h"
+@@ -300,6 +303,7 @@ gsk_gpu_render_pass_prepare_shader (GskGpuRenderPass *self)
+ 
+       /* gl_FragCoord is origin bottom left and no way to change in GLES,
+        * so we have to mess up the variable */
++#ifdef GDK_RENDERING_GL
+       if (GSK_IS_GL_IMAGE (self->target) &&
+           gsk_gl_image_is_flipped (GSK_GL_IMAGE (self->target)) &&
+           self->clip_mask_rect.size.height > 0)
+@@ -315,6 +319,7 @@ gsk_gpu_render_pass_prepare_shader (GskGpuRenderPass *self)
+                               &self->clip.rect);
+         }
+       else
++#endif
+         {
+           gsk_gpu_globals_op (self->frame,
+                               &self->scale,
+diff --git a/gsk/gpu/gskgpurenderpassop.c b/gsk/gpu/gskgpurenderpassop.c
+index 0589985..8d3dcad 100644
+--- a/gsk/gpu/gskgpurenderpassop.c
++++ b/gsk/gpu/gskgpurenderpassop.c
+@@ -1,8 +1,11 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpurenderpassopprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ #include "gskglimageprivate.h"
++#endif
+ #include "gskgpudeviceprivate.h"
+ #include "gskgpuframeprivate.h"
+ #include "gskgpunodeprocessorprivate.h"
+@@ -197,6 +200,7 @@ gsk_gpu_render_pass_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_render_pass_op_gl_command (GskGpuOp          *op,
+                                    GskGpuFrame       *frame,
+@@ -232,6 +236,7 @@ gsk_gpu_render_pass_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_RENDER_PASS_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuRenderPassOp),
+@@ -241,7 +246,9 @@ static const GskGpuOpClass GSK_GPU_RENDER_PASS_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_render_pass_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_render_pass_op_gl_command
++#endif
+ };
+ 
+ typedef struct _GskGpuFramePassEndOp GskGpuFramePassEndOp;
+@@ -326,6 +333,7 @@ gsk_gpu_render_pass_end_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_render_pass_end_op_gl_command (GskGpuOp          *op,
+                                        GskGpuFrame       *frame,
+@@ -335,6 +343,7 @@ gsk_gpu_render_pass_end_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_RENDER_PASS_END_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuFramePassEndOp),
+@@ -344,7 +353,9 @@ static const GskGpuOpClass GSK_GPU_RENDER_PASS_END_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_render_pass_end_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_render_pass_end_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpuscissorop.c b/gsk/gpu/gskgpuscissorop.c
+index 62a905d..c491e7b 100644
+--- a/gsk/gpu/gskgpuscissorop.c
++++ b/gsk/gpu/gskgpuscissorop.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpuscissoropprivate.h"
+@@ -53,6 +54,7 @@ gsk_gpu_scissor_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_scissor_op_gl_command (GskGpuOp          *op,
+                                GskGpuFrame       *frame,
+@@ -67,6 +69,7 @@ gsk_gpu_scissor_op_gl_command (GskGpuOp          *op,
+ 
+   return op->next;
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_SCISSOR_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuScissorOp),
+@@ -76,7 +79,9 @@ static const GskGpuOpClass GSK_GPU_SCISSOR_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_scissor_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_scissor_op_gl_command
++#endif
+ };
+ 
+ void
+diff --git a/gsk/gpu/gskgpushaderop.c b/gsk/gpu/gskgpushaderop.c
+index d96ea5b..abd574c 100644
+--- a/gsk/gpu/gskgpushaderop.c
++++ b/gsk/gpu/gskgpushaderop.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpushaderopprivate.h"
+@@ -6,9 +7,11 @@
+ #include "gskgpuprintprivate.h"
+ #include "gskgpushaderflagsprivate.h"
+ #include "gskgpuutilsprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gskgldeviceprivate.h"
+ #include "gskglframeprivate.h"
+ #include "gskglimageprivate.h"
++#endif
+ #ifdef GDK_RENDERING_VULKAN
+ #include "gskvulkandeviceprivate.h"
+ #include "gskvulkanimageprivate.h"
+@@ -168,6 +171,7 @@ gsk_gpu_shader_op_vk_command (GskGpuOp              *op,
+ 
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ GskGpuOp *
+ gsk_gpu_shader_op_gl_command (GskGpuOp          *op,
+                               GskGpuFrame       *frame,
+@@ -264,6 +268,7 @@ gsk_gpu_shader_op_gl_command (GskGpuOp          *op,
+ 
+   return next;
+ }
++#endif
+ 
+ void
+ gsk_gpu_shader_op_alloc (GskGpuFrame               *frame,
+diff --git a/gsk/gpu/gskgpushaderopprivate.h b/gsk/gpu/gskgpushaderopprivate.h
+index f8110e2..e2c8280 100644
+--- a/gsk/gpu/gskgpushaderopprivate.h
++++ b/gsk/gpu/gskgpushaderopprivate.h
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #pragma once
+ 
+ #include "gskgpuopprivate.h"
+@@ -38,8 +39,10 @@ struct _GskGpuShaderOpClass
+   void                  (* print_instance)                              (GskGpuShaderOp         *shader,
+                                                                          gpointer                instance,
+                                                                          GString                *string);
++#ifdef GDK_RENDERING_GL
+   void                  (* setup_attrib_locations)                      (GLuint                  program);
+   void                  (* setup_vao)                                   (gsize                   offset);
++#endif
+ };
+ 
+ void                    gsk_gpu_shader_op_alloc                         (GskGpuFrame            *frame,
+@@ -63,9 +66,11 @@ GskGpuOp *              gsk_gpu_shader_op_vk_command                    (GskGpuO
+                                                                          GskGpuFrame            *frame,
+                                                                          GskVulkanCommandState  *state);
+ #endif
++#ifdef GDK_RENDERING_GL
+ GskGpuOp *              gsk_gpu_shader_op_gl_command                    (GskGpuOp               *op,
+                                                                          GskGpuFrame            *frame,
+                                                                          GskGLCommandState      *state);
++#endif
+ 
+ #define GSK_RGBA_TO_VEC4(_color) (float[4]) { (_color)->red, (_color)->green, (_color)->blue, (_color)->alpha }
+ #define GSK_RGBA_TO_VEC4_ALPHA(_color, _alpha) (float[4]) { (_color)->red, (_color)->green, (_color)->blue, (_color)->alpha * (_alpha) }
+diff --git a/gsk/gpu/gskgpuuploadop.c b/gsk/gpu/gskgpuuploadop.c
+index e951f19..1c62787 100644
+--- a/gsk/gpu/gskgpuuploadop.c
++++ b/gsk/gpu/gskgpuuploadop.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskgpuuploadopprivate.h"
+@@ -6,8 +7,10 @@
+ #include "gskgpuimageprivate.h"
+ #include "gskgpuprintprivate.h"
+ #include "gskgpuutilsprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gskgldeviceprivate.h"
+ #include "gskglimageprivate.h"
++#endif
+ #ifdef GDK_RENDERING_VULKAN
+ #include "gskvulkanbufferprivate.h"
+ #include "gskvulkanimageprivate.h"
+@@ -15,10 +18,13 @@
+ 
+ #include "gdk/gdkcolorstateprivate.h"
+ #include "gdk/gdkdmabuftextureprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gdk/gdkglcontextprivate.h"
++#endif
+ #include "gdk/gdktextureprivate.h"
+ #include "gsk/gskdebugprivate.h"
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_upload_op_gl_command_with_area (GskGpuOp                    *op,
+                                         GskGpuFrame                 *frame,
+@@ -105,7 +111,9 @@ gsk_gpu_upload_op_gl_command_with_area (GskGpuOp                    *op,
+ 
+   return op->next;
+ }
++#endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_upload_op_gl_command (GskGpuOp          *op,
+                               GskGpuFrame       *frame,
+@@ -122,6 +130,7 @@ gsk_gpu_upload_op_gl_command (GskGpuOp          *op,
+                                                  },
+                                                  draw_func);
+ }
++#endif
+ 
+ #ifdef GDK_RENDERING_VULKAN
+ static GskGpuOp *
+@@ -340,6 +349,7 @@ gsk_gpu_upload_texture_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_upload_texture_op_gl_command (GskGpuOp          *op,
+                                       GskGpuFrame       *frame,
+@@ -352,6 +362,7 @@ gsk_gpu_upload_texture_op_gl_command (GskGpuOp          *op,
+                                        self->image,
+                                        gsk_gpu_upload_texture_op_draw);
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_UPLOAD_TEXTURE_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuUploadTextureOp),
+@@ -361,7 +372,9 @@ static const GskGpuOpClass GSK_GPU_UPLOAD_TEXTURE_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_upload_texture_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_upload_texture_op_gl_command
++#endif
+ };
+ 
+ GskGpuImage *
+@@ -535,6 +548,7 @@ gsk_gpu_upload_cairo_op_vk_command (GskGpuOp              *op,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static GskGpuOp *
+ gsk_gpu_upload_cairo_op_gl_command (GskGpuOp          *op,
+                                     GskGpuFrame       *frame,
+@@ -548,6 +562,7 @@ gsk_gpu_upload_cairo_op_gl_command (GskGpuOp          *op,
+                                                  &self->area,
+                                                  gsk_gpu_upload_cairo_op_draw);
+ }
++#endif
+ 
+ static const GskGpuOpClass GSK_GPU_UPLOAD_CAIRO_OP_CLASS = {
+   GSK_GPU_OP_SIZE (GskGpuUploadCairoOp),
+@@ -557,7 +572,9 @@ static const GskGpuOpClass GSK_GPU_UPLOAD_CAIRO_OP_CLASS = {
+ #ifdef GDK_RENDERING_VULKAN
+   gsk_gpu_upload_cairo_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+   gsk_gpu_upload_cairo_op_gl_command
++#endif
+ };
+ 
+ GskGpuImage *
+diff --git a/gsk/gpu/gskvulkanframe.c b/gsk/gpu/gskvulkanframe.c
+index c7aa9d1..2700c02 100644
+--- a/gsk/gpu/gskvulkanframe.c
++++ b/gsk/gpu/gskvulkanframe.c
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #include "config.h"
+ 
+ #include "gskvulkanframeprivate.h"
+@@ -10,8 +11,10 @@
+ #include "gskvulkanimageprivate.h"
+ 
+ #include "gdk/gdkdmabuftextureprivate.h"
++#ifdef GDK_RENDERING_GL
+ #include "gdk/gdkglcontextprivate.h"
+ #include "gdk/gdkgltextureprivate.h"
++#endif
+ 
+ #ifdef GDK_WINDOWING_WIN32
+ #include "gdk/win32/gdkd3d12textureprivate.h"
+@@ -183,7 +186,7 @@ gsk_vulkan_frame_upload_texture (GskGpuFrame  *frame,
+                                  gboolean      with_mipmap,
+                                  GdkTexture   *texture)
+ {
+-#ifdef HAVE_DMABUF
++#if defined (HAVE_DMABUF) && defined (GDK_RENDERING_GL)
+   if (GDK_IS_GL_TEXTURE (texture))
+     {
+       GdkGLTexture *gltexture = GDK_GL_TEXTURE (texture);
+diff --git a/gsk/gpu/shaders/generate-glsl-interface.py b/gsk/gpu/shaders/generate-glsl-interface.py
+index 840990e..792b9da 100644
+--- a/gsk/gpu/shaders/generate-glsl-interface.py
++++ b/gsk/gpu/shaders/generate-glsl-interface.py
+@@ -1,4 +1,5 @@
+ #!/usr/bin/env python3
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ 
+ from dataclasses import dataclass
+ from enum import Enum
+@@ -484,7 +485,9 @@ def print_c_shader_op_class (file):
+ #ifdef GDK_RENDERING_VULKAN
+     gsk_gpu_shader_op_vk_command,
+ #endif
++#ifdef GDK_RENDERING_GL
+     gsk_gpu_shader_op_gl_command
++#endif
+   }},
+   "gskgpu{file.name}",
+   {file.n_textures},
+@@ -494,8 +497,10 @@ def print_c_shader_op_class (file):
+   &{file.var_name}_info,
+ #endif
+   {file.var_name}_op_print_instance,
++#ifdef GDK_RENDERING_GL
+   {file.var_name}_setup_attrib_locations,
+   {file.var_name}_setup_vao
++#endif
+ }};
+ ''')
+ 
+@@ -564,7 +569,8 @@ def print_c_invocation (file, n_attributes, attributes, prototype_only):
+ 
+ 
+ def print_gl_setup_vao (file, n_attributes, attributes):
+-    print(f'''static inline void
++    print(f'''#ifdef GDK_RENDERING_GL
++static inline void
+ {file.var_name}_setup_vao (gsize offset)
+ {{''')
+ 
+@@ -589,6 +595,7 @@ def print_gl_attrib_locations (file, n_attributes, attributes):
+         print(f'''  glBindAttribLocation (program, {attr.location}, "in_{attr.name}");''')
+ 
+     print(f'''}}
++#endif /* GDK_RENDERING_GL */
+ ''');
+ 
+ 
+diff --git a/gsk/gpu/shaders/meson.build b/gsk/gpu/shaders/meson.build
+index c7d6721..0e60d45 100644
+--- a/gsk/gpu/shaders/meson.build
++++ b/gsk/gpu/shaders/meson.build
+@@ -1,3 +1,4 @@
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ gsk_private_gpu_include_shaders = files([
+   'blendmode.glsl',
+   'color.glsl',
+@@ -79,20 +80,22 @@ foreach shader: gsk_private_gpu_shaders
+   gsk_private_gpu_shader_headers += shader_header
+   gsk_generated_gpu_shader_sources += shader_source
+ 
+-  gl_shader_name = fs.name (shader)
+-  gl_shader = custom_target (gl_shader_name,
+-                             output: gl_shader_name,
+-                             input: shader,
+-                             depends: shader_glsl,
+-                             depend_files: gsk_private_gpu_include_shaders,
+-                             command: [
+-                               process_includes,
+-                               '-I'+meson.current_source_dir(),
+-                               '-I'+meson.current_build_dir(),
+-                               '@INPUT@',
+-                             ],
+-                             capture: true)
+-  gsk_private_gpu_gl_shaders += gl_shader
++  if have_gl
++    gl_shader_name = fs.name (shader)
++    gl_shader = custom_target (gl_shader_name,
++                               output: gl_shader_name,
++                               input: shader,
++                               depends: shader_glsl,
++                               depend_files: gsk_private_gpu_include_shaders,
++                               command: [
++                                 process_includes,
++                                 '-I'+meson.current_source_dir(),
++                                 '-I'+meson.current_build_dir(),
++                                 '@INPUT@',
++                               ],
++                               capture: true)
++    gsk_private_gpu_gl_shaders += gl_shader
++  endif
+ 
+   if (have_vulkan)
+     glslc_options = [
+diff --git a/gsk/gskrenderer.c b/gsk/gskrenderer.c
+index 458792d..283d838 100644
+--- a/gsk/gskrenderer.c
++++ b/gsk/gskrenderer.c
+@@ -13,6 +13,9 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
++ * Modified 2026-12-20: leaves the GL renderer names out of GSK_RENDERER when the opengl option is disabled (LGPL-2.1 section 2(b)).
+  */
+ 
+ /**
+@@ -492,6 +495,7 @@ get_renderer_for_name (const char *renderer_name)
+ #endif
+   else if (g_ascii_strcasecmp (renderer_name, "cairo") == 0)
+     return GSK_TYPE_CAIRO_RENDERER;
++#ifdef GDK_RENDERING_GL
+   else if (g_ascii_strcasecmp (renderer_name, "gl") == 0 ||
+            g_ascii_strcasecmp (renderer_name, "opengl") == 0)
+     return GSK_TYPE_GL_RENDERER;
+@@ -500,6 +504,7 @@ get_renderer_for_name (const char *renderer_name)
+       g_warning ("The new GL renderer has been renamed to gl. Try GSK_RENDERER=help");
+       return GSK_TYPE_GL_RENDERER;
+     }
++#endif
+ #ifdef GDK_RENDERING_VULKAN
+   else if (g_ascii_strcasecmp (renderer_name, "vulkan") == 0)
+     return GSK_TYPE_VULKAN_RENDERER;
+@@ -513,16 +518,23 @@ get_renderer_for_name (const char *renderer_name)
+                         "  broadway - Disabled during GTK build\n"
+ #endif
+                         "     cairo - Use the Cairo fallback renderer\n"
++#ifdef GDK_RENDERING_GL
+                         "    opengl - Use the OpenGL renderer\n"
+                         "        gl - Use the OpenGL renderer\n"
++#else
++                        "    opengl - Disabled during GTK build\n"
++                        "        gl - Disabled during GTK build\n"
++#endif
+ #ifdef GDK_RENDERING_VULKAN
+                         "    vulkan - Use the Vulkan renderer\n"
+ #else
+                         "    vulkan - Disabled during GTK build\n"
+ #endif
+                         "      help - Print this help\n\n"
++#ifdef GDK_RENDERING_GL
+                         "The old OpenGL renderer has been removed in GTK 4.18, so using\n"
+                         "GSK_RENDERER=gl will cause a warning and use the new OpenGL renderer.\n\n"
++#endif
+                         "Other arguments will cause a warning and be ignored.");
+     }
+   else
+@@ -573,6 +585,7 @@ get_renderer_for_backend (GdkSurface *surface)
+   return G_TYPE_INVALID;
+ }
+ 
++#ifdef GDK_RENDERING_GL
+ static gboolean
+ gl_supported_platform (GdkSurface *surface,
+                        gboolean    as_fallback)
+@@ -622,6 +635,7 @@ get_renderer_for_gl_fallback (GdkSurface *surface)
+ 
+   return GSK_TYPE_GL_RENDERER;
+ }
++#endif
+ 
+ #ifdef GDK_RENDERING_VULKAN
+ static gboolean
+@@ -706,11 +720,15 @@ static struct {
+ #ifdef GDK_RENDERING_VULKAN
+   { FALSE, get_renderer_for_vulkan },
+ #endif
++#ifdef GDK_RENDERING_GL
+   { FALSE, get_renderer_for_gl },
++#endif
+ #ifdef GDK_RENDERING_VULKAN
+   { FALSE, get_renderer_for_vulkan_fallback },
+ #endif
++#ifdef GDK_RENDERING_GL
+   { FALSE, get_renderer_for_gl_fallback },
++#endif
+   { FALSE, get_renderer_fallback },
+ };
+ 
+diff --git a/gsk/meson.build b/gsk/meson.build
+index e1cb918..30ae8b7 100644
+--- a/gsk/meson.build
++++ b/gsk/meson.build
+@@ -1,3 +1,4 @@
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ gsk_public_sources = files([
+   'gskarithmeticnode.c',
+   'gskblendnode.c',
+@@ -74,11 +75,6 @@ gsk_private_sources = files([
+   'gskprivate.c',
+   'gl/fp16.c',
+   'gpu/gskatlasallocator.c',
+-  'gpu/gskglbuffer.c',
+-  'gpu/gskgldevice.c',
+-  'gpu/gskglframe.c',
+-  'gpu/gskglimage.c',
+-  'gpu/gskglpipeline.c',
+   'gpu/gskgpublendop.c',
+   'gpu/gskgpublitop.c',
+   'gpu/gskgpubuffer.c',
+@@ -111,6 +107,16 @@ gsk_private_sources = files([
+   'gpu/gskgpuuploadop.c',
+ ])
+ 
++if have_gl
++  gsk_private_sources += files([
++    'gpu/gskglbuffer.c',
++    'gpu/gskgldevice.c',
++    'gpu/gskglframe.c',
++    'gpu/gskglimage.c',
++    'gpu/gskglpipeline.c',
++  ])
++endif
++
+ gsk_f16c_sources = files([
+   'gl/fp16i.c',
+ ])

@@ -1,0 +1,69 @@
+Description: Include math.h in the turbulence node and the SVG code
+ These files use only real functions, which math.h declares.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-19
+---
+diff --git a/gsk/gskturbulencenode.c b/gsk/gskturbulencenode.c
+index 98a0bfe..7b11ae2 100644
+--- a/gsk/gskturbulencenode.c
++++ b/gsk/gskturbulencenode.c
+@@ -14,6 +14,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: includes math.h (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -26,7 +28,7 @@
+ 
+ #include "gdk/gdkcairoprivate.h"
+ 
+-#include <tgmath.h>
++#include <math.h>
+ 
+ /*< private >
+  * GskTurbulenceNode:
+diff --git a/gtk/svg/gtksvgtransform.c b/gtk/svg/gtksvgtransform.c
+index da32c43..a283610 100644
+--- a/gtk/svg/gtksvgtransform.c
++++ b/gtk/svg/gtksvgtransform.c
+@@ -17,6 +17,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authors: Matthias Clasen <mclasen@redhat.com>
++ *
++ * Modified 2026-12-19: includes math.h (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -27,7 +29,7 @@
+ #include "gtksvgstringutilsprivate.h"
+ #include "gtksvgutilsprivate.h"
+ 
+-#include <tgmath.h>
++#include <math.h>
+ 
+ typedef struct
+ {
+diff --git a/gtk/svg/gtksvgutilsprivate.h b/gtk/svg/gtksvgutilsprivate.h
+index 314110b..baefbcb 100644
+--- a/gtk/svg/gtksvgutilsprivate.h
++++ b/gtk/svg/gtksvgutilsprivate.h
+@@ -17,11 +17,13 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authors: Matthias Clasen <mclasen@redhat.com>
++ *
++ * Modified 2026-12-19: includes math.h (LGPL-2.1 section 2(b)).
+  */
+ 
+ #pragma once
+ 
+-#include <tgmath.h>
++#include <math.h>
+ #include <stdint.h>
+ #include <graphene.h>
+ #include "gdk/gdkcolorprivate.h"

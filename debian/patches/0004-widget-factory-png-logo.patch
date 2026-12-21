@@ -1,0 +1,65 @@
+Description: Show the gtk4-widget-factory logo from a PNG resource
+ The resource is debian/src/demos/widget-factory/org.gtk.WidgetFactory4.png.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-19
+---
+diff --git a/demos/widget-factory/widget-factory.c b/demos/widget-factory/widget-factory.c
+index 984f51d..0a9d7ab 100644
+--- a/demos/widget-factory/widget-factory.c
++++ b/demos/widget-factory/widget-factory.c
+@@ -16,6 +16,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authored by Andrea Cimitan <andrea.cimitan@canonical.com>
++ *
++ * Modified 2026-12-19: shows the logo from a PNG resource (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -344,7 +346,7 @@ activate_about (GSimpleAction *action,
+                              gtk_get_minor_version (),
+                              gtk_get_micro_version ());
+ 
+-  logo_file = g_file_new_for_uri ("resource:///org/gtk/WidgetFactory4/icons/scalable/apps/org.gtk.WidgetFactory4.svg");
++  logo_file = g_file_new_for_uri ("resource:///org/gtk/WidgetFactory4/icons/org.gtk.WidgetFactory4.png");
+   logo = gtk_icon_paintable_new_for_file (logo_file, 64, 1);
+   dialog = g_object_new (GTK_TYPE_ABOUT_DIALOG,
+                          "transient-for", gtk_application_get_active_window (app),
+diff --git a/demos/widget-factory/widget-factory.gresource.xml b/demos/widget-factory/widget-factory.gresource.xml
+index 7e54357..3cf527f 100644
+--- a/demos/widget-factory/widget-factory.gresource.xml
++++ b/demos/widget-factory/widget-factory.gresource.xml
+@@ -1,4 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
++<!-- Modified 2026-12-19: shows the logo from a PNG resource (LGPL-2.1 section 2(b)). -->
+ <gresources>
+   <gresource prefix="/org/gtk/WidgetFactory4">
+     <file preprocess="xml-stripblanks">widget-factory.ui</file>
+@@ -54,6 +55,7 @@
+     <file>icons/view-refresh.gpa</file>
+ 
+     <file alias='icons/scalable/apps/org.gtk.WidgetFactory4.svg'>data/scalable/apps/org.gtk.WidgetFactory4.svg</file>
++    <file alias='icons/org.gtk.WidgetFactory4.png'>../../debian/src/demos/widget-factory/org.gtk.WidgetFactory4.png</file>
+ 
+   </gresource>
+   <gresource prefix="/org/gtk/WidgetFactory4">
+diff --git a/demos/widget-factory/widget-factory.ui b/demos/widget-factory/widget-factory.ui
+index 6f30f84..451d688 100644
+--- a/demos/widget-factory/widget-factory.ui
++++ b/demos/widget-factory/widget-factory.ui
+@@ -1,4 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
++<!-- Modified 2026-12-19: shows the logo from a PNG resource (LGPL-2.1 section 2(b)). -->
+ <interface>
+   <menu id="gear_menu_model">
+     <section>
+@@ -1658,7 +1659,7 @@ microphone-sensitivity-medium-symbolic</property>
+                                             <property name="title">Logo</property>
+                                             <property name="child">
+                                               <object class="GtkImage" id="imageo">
+-                                                <property name="paintable">resource:///org/gtk/WidgetFactory4/icons/scalable/apps/org.gtk.WidgetFactory4.svg</property>
++                                                <property name="paintable">resource:///org/gtk/WidgetFactory4/icons/org.gtk.WidgetFactory4.png</property>
+                                                 <property name="pixel-size">256</property>
+                                                 <style>
+                                                   <class name="icon-dropshadow"/>

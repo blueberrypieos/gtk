@@ -1,0 +1,6 @@
+usr/include/*
+usr/lib/libgtk-4.dylib
+usr/lib/pkgconfig
+usr/share/gettext
+usr/share/gtk-4.0/gtk4builder.rng
+usr/share/gtk-4.0/valgrind

@@ -1,0 +1,1215 @@
+Description: Use only demo media with stated terms
+ gtk4-demo and gtk4-widget-factory use only the images, icons and texts
+ whose terms GTK states. These demos leave the demo list: Theming/Animated
+ Backgrounds, Icon View/Icon View Basics, Image Filtering, Image Scaling,
+ Path/Sweep, Path/Walk, Sliding Puzzle and Overlay/Transparency.
+ .
+ Images shows the themed icons and the paintables. Video Player opens files.
+ Fishbowl shows the widgets. The clipboard demo drags the duck photo.
+ Path/Text fills the text with the duck photo. Benchmark/Scrolling underlines
+ a source file and scrolls the duck photo. Lists/Colors shows the colors by
+ their values and names them by their hex values. CSS Blend Modes blends
+ color circles. The demo icons come from the icon theme. Listbox shows a
+ themed avatar for other senders. The widget factory uses GTK resources
+ for the icon grid and as fallbacks for themed buttons. It shows three
+ notebooks and the backgrounds in /usr/share/backgrounds/gnome.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-20
+---
+--- a/demos/gtk-demo/clipboard.ui
++++ b/demos/gtk-demo/clipboard.ui
+@@ -1,5 +1,6 @@
+ 
+ <?xml version="1.0" encoding="UTF-8"?>
++<!-- Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). -->
+ <interface>
+   <object class="GtkWindow" id="window">
+     <property name="resizable">1</property>
+@@ -104,36 +105,12 @@ Folder</property>
+                             <property name="child">
+                               <object class="GtkImage">
+                                 <accessibility>
+-                                  <property name="label">Portland Rose Photo</property>
++                                  <property name="label">Duck Photo</property>
+                                 </accessibility>
+                                 <style>
+                                   <class name="large-icons"/>
+                                 </style>
+-                                <property name="paintable">resource:///transparent/portland-rose.jpg</property>
+-                              </object>
+-                            </property>
+-                          </object>
+-                        </child>
+-                        <child>
+-                          <object class="GtkToggleButton" id="image_floppy">
+-                            <accessibility>
+-                              <property name="label">Icon Drag Source</property>
+-                            </accessibility>
+-                            <property name="group">image_rose</property>
+-                            <child>
+-                              <object class="GtkDragSource">
+-                                <signal name="prepare" handler="drag_prepare"/>
+-                              </object>
+-                            </child>
+-                            <property name="child">
+-                              <object class="GtkImage">
+-                                <accessibility>
+-                                  <property name="label">Floppy Buddy Icon</property>
+-                                </accessibility>
+-                                <style>
+-                                  <class name="large-icons"/>
+-                                </style>
+-                                <property name="paintable">resource:///images/floppybuddy.gif</property>
++                                <property name="paintable">resource:///aspect_frame/ducky.png</property>
+                               </object>
+                             </property>
+                           </object>
+@@ -143,7 +120,7 @@ Folder</property>
+                             <accessibility>
+                               <property name="label">SVG Drag Source</property>
+                             </accessibility>
+-                            <property name="group">image_floppy</property>
++                            <property name="group">image_rose</property>
+                             <child>
+                               <object class="GtkDragSource">
+                                 <signal name="prepare" handler="drag_prepare"/>
+--- a/demos/gtk-demo/css_blendmodes.css
++++ b/demos/gtk-demo/css_blendmodes.css
+@@ -1,3 +1,4 @@
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ /*
+  * First page.
+  */
+@@ -33,19 +34,19 @@ image.blue {
+  * Third page.
+  */
+ image.cyan {
+-    background: url('resource://css_blendmodes/cmy.jpg') top center;
++    background-image: radial-gradient(circle at 35%% 38%%, cyan 30%%, white 31%%);
+     min-width: 200px;
+     min-height: 200px;
+ }
+ 
+ image.magenta {
+-    background: url('resource://css_blendmodes/cmy.jpg') center center;
++    background-image: radial-gradient(circle at 65%% 38%%, magenta 30%%, white 31%%);
+     min-width: 200px;
+     min-height: 200px;
+ }
+ 
+ image.yellow {
+-    background: url('resource://css_blendmodes/cmy.jpg') bottom center;
++    background-image: radial-gradient(circle at 50%% 64%%, yellow 30%%, white 31%%);
+     min-width: 200px;
+     min-height: 200px;
+ }
+@@ -68,9 +69,9 @@ image.blend1 {
+ }
+ 
+ image.blend2 {
+-  background: url('resource://css_blendmodes/cmy.jpg') top center,
+-              url('resource://css_blendmodes/cmy.jpg') center center,
+-              url('resource://css_blendmodes/cmy.jpg') bottom center;
++  background-image: radial-gradient(circle at 35%% 38%%, cyan 30%%, white 31%%),
++                    radial-gradient(circle at 65%% 38%%, magenta 30%%, white 31%%),
++                    radial-gradient(circle at 50%% 64%%, yellow 30%%, white 31%%);
+   background-blend-mode: %s;
+   min-width: 200px;
+   min-height: 200px;
+--- a/demos/gtk-demo/demo.gresource.xml
++++ b/demos/gtk-demo/demo.gresource.xml
+@@ -1,4 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
++<!-- Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). -->
+ <gresources>
+   <gresource prefix="/">
+   </gresource>
+@@ -41,7 +42,6 @@
+     <file>blendmodes.ui</file>
+     <file>blends.png</file>
+     <file>ducky.png</file>
+-    <file>cmy.jpg</file>
+   </gresource>
+   <gresource prefix="/css_multiplebgs">
+     <file>css_multiplebgs.css</file>
+@@ -61,22 +61,6 @@
+   <gresource prefix="/themes">
+     <file>themes.ui</file>
+   </gresource>
+-  <gresource prefix="/css_pixbufs">
+-    <file alias="gtk.css">css_pixbufs.css</file>
+-    <file>cssview.css</file>
+-    <file>reset.css</file>
+-    <file>background.jpg</file>
+-  </gresource>
+-  <gresource prefix="/css_pixbufs/images">
+-    <file>apple-red.png</file>
+-    <file>gnome-applets.png</file>
+-    <file>gnome-calendar.png</file>
+-    <file>gnome-foot.png</file>
+-    <file>gnome-gmush.png</file>
+-    <file>gnome-gimp.png</file>
+-    <file>gnome-gsame.png</file>
+-    <file>gnu-keys.png</file>
+-  </gresource>
+   <gresource prefix="/css_shadows">
+     <file alias="gtk.css">css_shadows.css</file>
+     <file>cssview.css</file>
+@@ -102,8 +86,6 @@
+     <file>fishbowl.ui</file>
+     <file>gtkfishbowl.c</file>
+     <file>gtkfishbowl.h</file>
+-    <file>tiger.node</file>
+-    <file>tiger.svg</file>
+     <file>spinning-circle.svg</file>
+   </gresource>
+   <gresource prefix="/frames">
+@@ -125,10 +107,6 @@
+   <gresource prefix="/iconscroll">
+     <file>iconscroll.ui</file>
+   </gresource>
+-  <gresource prefix="/iconview">
+-    <file>gnome-fs-directory.png</file>
+-    <file>gnome-fs-regular.png</file>
+-  </gresource>
+   <gresource prefix="/layoutmanager">
+     <file>demolayout.h</file>
+     <file>demolayout.c</file>
+@@ -168,7 +146,6 @@
+     <file compressed="true">listview_weather.txt</file>
+   </gresource>
+   <gresource prefix="/listview_colors">
+-    <file compressed="true">color.names.txt</file>
+     <file>listview_colors.css</file>
+   </gresource>
+   <gresource prefix="/main">
+@@ -200,11 +177,6 @@
+     <file>shortcuts-clocks.ui</file>
+     <file>shortcuts-boxes.ui</file>
+   </gresource>
+-  <gresource prefix="/sliding_puzzle">
+-    <file>puzzlepiece.c</file>
+-    <file>puzzlepiece.h</file>
+-    <file>portland-rose.jpg</file>
+-  </gresource>
+   <gresource prefix="/stack">
+     <file>stack.ui</file>
+   </gresource>
+@@ -214,7 +186,6 @@
+   <gresource prefix="/images">
+     <file>pixbufpaintable.h</file>
+     <file>pixbufpaintable.c</file>
+-    <file>floppybuddy.gif</file>
+     <file>gtk-logo.webm</file>
+     <file>stateful.gpa</file>
+     <file>animated.gpa</file>
+@@ -224,9 +195,6 @@
+   <gresource prefix="/image_filter">
+     <file>component_filter.ui</file>
+   </gresource>
+-  <gresource prefix="/video-player">
+-    <file>bbb.png</file>
+-  </gresource>
+   <gresource prefix="/sources">
+     <file>application_demo.c</file>
+     <file>aspect_frame.c</file>
+@@ -243,7 +211,6 @@
+     <file>css_basics.c</file>
+     <file>css_blendmodes.c</file>
+     <file>css_multiplebgs.c</file>
+-    <file>css_pixbufs.c</file>
+     <file>css_shadows.c</file>
+     <file>cursors.c</file>
+     <file>dialog.c</file>
+@@ -269,10 +236,7 @@
+     <file>headerbar.c</file>
+     <file>hypertext.c</file>
+     <file>iconscroll.c</file>
+-    <file>iconview.c</file>
+     <file>iconview_edit.c</file>
+-    <file>image_filtering.c</file>
+-    <file>image_scaling.c</file>
+     <file>images.c</file>
+     <file>infobar.c</file>
+     <file>layoutmanager.c</file>
+@@ -311,8 +275,6 @@
+     <file>path_fill.c</file>
+     <file>path_maze.c</file>
+     <file>path_spinner.c</file>
+-    <file>path_sweep.c</file>
+-    <file>path_walk.c</file>
+     <file>path_text.c</file>
+     <file>peg_solitaire.c</file>
+     <file>pickers.c</file>
+@@ -327,7 +289,6 @@
+     <file>shortcut_triggers.c</file>
+     <file>sizegroup.c</file>
+     <file>sidebar.c</file>
+-    <file>sliding_puzzle.c</file>
+     <file>snapping.c</file>
+     <file>stack.c</file>
+     <file>spinbutton.c</file>
+@@ -340,21 +301,16 @@
+     <file>textscroll.c</file>
+     <file>theming_style_classes.c</file>
+     <file>themes.c</file>
+-    <file>transparent.c</file>
+     <file>tree_store.c</file>
+     <file>textmask.c</file>
+     <file>video_player.c</file>
+   </gresource>
+-  <gresource prefix="/textview">
+-    <file>floppybuddy.gif</file>
+-  </gresource>
+   <gresource prefix="/tagged_entry">
+     <file>tagstyle.css</file>
+   </gresource>
+   <gresource prefix="/listbox">
+     <file>listbox.ui</file>
+     <file>messages.txt</file>
+-    <file>apple-red.png</file>
+   </gresource>
+   <gresource prefix="/listbox_controls">
+     <file>listbox_controls.ui</file>
+@@ -379,10 +335,6 @@
+     <file>decor1.png</file>
+     <file>decor2.png</file>
+   </gresource>
+-  <gresource prefix="/transparent">
+-    <file>portland-rose.jpg</file>
+-    <file>transparent.css</file>
+-  </gresource>
+   <gresource prefix="/markup">
+     <file>markup.txt</file>
+   </gresource>
+@@ -403,53 +355,11 @@
+     <file>path_explorer_demo.ui</file>
+     <file>path_explorer_demo.css</file>
+   </gresource>
+-  <gresource prefix="/path_sweep">
+-    <file>path_sweep.ui</file>
+-    <file compressed="true">path_world.txt</file>
+-  </gresource>
+-  <gresource prefix="/path_walk">
+-    <file>path_walk.ui</file>
+-    <file compressed="true">path_world.txt</file>
+-  </gresource>
+   <gresource prefix="/path_text">
+     <file>path_text.ui</file>
+   </gresource>
+-  <gresource prefix="/image_filtering">
+-    <file>portland-rose.jpg</file>
+-    <file>image_filtering.css</file>
+-    <file>image_filtering.ui</file>
+-    <file>filter_paintable.h</file>
+-    <file>filter_paintable.c</file>
+-    <file>component_filter.h</file>
+-    <file>component_filter.c</file>
+-    <file>component_filter.ui</file>
+-    <file>minigraph.h</file>
+-    <file>minigraph.c</file>
+-  </gresource>
+   <gresource prefix="/org/gtk/Demo4">
+-    <file>icons/16x16/actions/application-exit.png</file>
+-    <file>icons/16x16/actions/document-new.png</file>
+-    <file>icons/16x16/actions/document-open.png</file>
+-    <file>icons/16x16/actions/document-save.png</file>
+-    <file>icons/16x16/actions/edit-copy.png</file>
+-    <file>icons/16x16/actions/edit-cut.png</file>
+-    <file>icons/16x16/actions/edit-paste.png</file>
+-    <file>icons/16x16/actions/process-stop.png</file>
+-    <file>icons/16x16/actions/go-home.png</file>
+-    <file>icons/16x16/actions/go-up.png</file>
+-    <file>icons/16x16/emotes/face-cool.png</file>
+-    <file>icons/16x16/categories/applications-other.png</file>
+-    <file>icons/48x48/status/starred.png</file>
+-    <file>icons/scalable/actions/document-edit-symbolic.svg</file>
+-    <file>icons/scalable/actions/mail-send-receive-symbolic.svg</file>
+-    <file>icons/scalable/actions/view-fullscreen-symbolic.svg</file>
+-    <file>icons/scalable/emotes/face-laugh-symbolic.svg</file>
+-    <file>icons/scalable/status/battery-level-10-charging-symbolic.svg</file>
+     <file alias="icons/scalable/apps/org.gtk.Demo4.svg">data/scalable/apps/org.gtk.Demo4.svg</file>
+-    <file>portland-rose-thumbnail.png</file>
+-    <file>large-image-thumbnail.png</file>
+-    <file compressed="true">large-image.png</file>
+-    <file compressed="true">Moby-Dick.txt</file>
+   </gresource>
+   <gresource prefix="/org/gtk/Demo4/gtk">
+     <file preprocess="xml-stripblanks">help-overlay.ui</file>
+--- a/demos/gtk-demo/fishbowl.c
++++ b/demos/gtk-demo/fishbowl.c
+@@ -5,6 +5,7 @@
+  * your GTK version) is.
+  */
+ /* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ 
+@@ -189,12 +190,6 @@ create_menu_button (void)
+ }
+ 
+ static GtkWidget *
+-create_tiger (void)
+-{
+-  return node_widget_new ("/fishbowl/tiger.node");
+-}
+-
+-static GtkWidget *
+ create_graph (void)
+ {
+   return graph_widget_new ();
+@@ -219,7 +214,6 @@ static const struct {
+ #endif
+   { "Switch",     create_switch,         NULL },
+   { "Menubutton", create_menu_button,    NULL },
+-  { "Tiger",      create_tiger,          NULL },
+   { "Graph",      create_graph,          NULL },
+   { "Symbolic",   create_symbolic,       NULL },
+   { "SVG",        create_svg,            NULL },
+--- a/demos/gtk-demo/iconscroll.c
++++ b/demos/gtk-demo/iconscroll.c
+@@ -3,6 +3,7 @@
+  *
+  * This demo scrolls a view with various content.
+  */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ 
+@@ -202,7 +203,7 @@ populate_image (void)
+ {
+   GtkWidget *image;
+ 
+-  image = gtk_picture_new_for_resource ("/sliding_puzzle/portland-rose.jpg");
++  image = gtk_picture_new_for_resource ("/aspect_frame/ducky.png");
+   gtk_picture_set_can_shrink (GTK_PICTURE (image), FALSE);
+ 
+   hincrement = 5;
+@@ -609,7 +610,7 @@ set_widget_type (int type)
+ 
+     case 3:
+       gtk_window_set_title (GTK_WINDOW (window), "Scrolling text with underlines");
+-      populate_text ("/org/gtk/Demo4/Moby-Dick.txt", UNDERLINED_TEXT);
++      populate_text ("/sources/font_features.c", UNDERLINED_TEXT);
+       break;
+ 
+     case 4:
+--- a/demos/gtk-demo/images.c
++++ b/demos/gtk-demo/images.c
+@@ -12,6 +12,7 @@
+  * case a call to gtk_picture_new_for_file() or
+  * gtk_image_new_from_icon_name() is all you need.
+  */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ #include <glib/gstdio.h>
+@@ -90,23 +91,6 @@ do_images (GtkWidget *do_widget)
+       gtk_frame_set_child (GTK_FRAME (frame), image);
+ 
+ 
+-      /* Animation */
+-
+-      label = gtk_label_new ("Animation from a resource");
+-      gtk_widget_add_css_class (label, "heading");
+-      gtk_box_append (GTK_BOX (vbox), label);
+-
+-      frame = gtk_frame_new (NULL);
+-      gtk_widget_set_halign (frame, GTK_ALIGN_CENTER);
+-      gtk_widget_set_valign (frame, GTK_ALIGN_CENTER);
+-      gtk_box_append (GTK_BOX (vbox), frame);
+-
+-      paintable = pixbuf_paintable_new_from_resource ("/images/floppybuddy.gif");
+-      picture = gtk_picture_new_for_paintable (paintable);
+-      g_object_unref (paintable);
+-
+-      gtk_frame_set_child (GTK_FRAME (frame), picture);
+-
+       /* Symbolic icon */
+ 
+       label = gtk_label_new ("Symbolic themed icon");
+--- a/demos/gtk-demo/listbox.c
++++ b/demos/gtk-demo/listbox.c
+@@ -3,12 +3,12 @@
+  * GtkListBox allows lists with complicated layouts, using
+  * regular widgets supporting sorting and filtering.
+  */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-static GdkTexture *avatar_texture_other;
+ static GtkWidget *window = NULL;
+ 
+ #define GTK_TYPE_MESSAGE		  (gtk_message_get_type ())
+@@ -198,7 +198,14 @@ gtk_message_row_update (GtkMessageRow *r
+   if (strcmp (priv->message->sender_nick, "GTKtoolkit") == 0)
+     gtk_image_set_from_icon_name (priv->avatar_image, "org.gtk.Demo4");
+   else
+-    gtk_image_set_from_paintable (priv->avatar_image, GDK_PAINTABLE (avatar_texture_other));
++    {
++      const char *names[] = { "avatar-default-symbolic", "face-smile-symbolic", NULL };
++      GIcon *icon;
++
++      icon = g_themed_icon_new_from_names ((char **) names, -1);
++      gtk_image_set_from_gicon (priv->avatar_image, icon);
++      g_object_unref (icon);
++    }
+ 
+ }
+ 
+@@ -349,8 +356,6 @@ do_listbox (GtkWidget *do_widget)
+ 
+   if (!window)
+     {
+-      avatar_texture_other = gdk_texture_new_from_resource ("/listbox/apple-red.png");
+-
+       window = gtk_window_new ();
+       gtk_window_set_display (GTK_WINDOW (window),
+                               gtk_widget_get_display (do_widget));
+--- a/demos/gtk-demo/listview_colors.c
++++ b/demos/gtk-demo/listview_colors.c
+@@ -14,6 +14,7 @@
+  * biggest sizes here can lock up the application for
+  * extended times when used with sorting.
+  */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ 
+@@ -385,12 +386,14 @@ gtk_color_list_get_item (GListModel *lis
+   if (self->colors[position] == NULL)
+     {
+       guint red, green, blue;
++      char name[8];
+ 
+       red = (position >> 16) & 0xFF;
+       green = (position >> 8) & 0xFF;
+       blue = position & 0xFF;
+ 
+-      self->colors[position] = gtk_color_new ("", red / 255., green / 255., blue / 255.);
++      g_snprintf (name, sizeof (name), "#%02X%02X%02X", red, green, blue);
++      self->colors[position] = gtk_color_new (name, red / 255., green / 255., blue / 255.);
+     }
+ 
+   return g_object_ref (self->colors[position]);
+@@ -498,40 +501,8 @@ gtk_color_list_class_init (GtkColorListC
+ static void
+ gtk_color_list_init (GtkColorList *self)
+ {
+-  GBytes *data;
+-  char **lines;
+-  guint i;
+-
+   self->colors = g_new0 (GtkColor *, N_COLORS);
+ 
+-  data = g_resources_lookup_data ("/listview_colors/color.names.txt", 0, NULL);
+-  lines = g_strsplit (g_bytes_get_data (data, NULL), "\n", 0);
+-
+-  for (i = 0; lines[i]; i++)
+-    {
+-      const char *name;
+-      char **fields;
+-      int red, green, blue;
+-      guint pos;
+-
+-      if (lines[i][0] == '#' || lines[i][0] == '\0')
+-        continue;
+-
+-      fields = g_strsplit (lines[i], " ", 0);
+-      name = fields[1];
+-      red = atoi (fields[3]);
+-      green = atoi (fields[4]);
+-      blue = atoi (fields[5]);
+-
+-      pos = ((red & 0xFF) << 16) | ((green & 0xFF) << 8) | blue;
+-      if (self->colors[pos] == NULL)
+-        self->colors[pos] = gtk_color_new (name, red / 255., green / 255., blue / 255.);
+-
+-      g_strfreev (fields);
+-    }
+-  g_strfreev (lines);
+-
+-  g_bytes_unref (data);
+ }
+ 
+ GListModel *
+--- a/demos/gtk-demo/meson.build
++++ b/demos/gtk-demo/meson.build
+@@ -1,4 +1,5 @@
+ # Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
++# Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)).
+ # These should be in the order you want them to appear in the
+ # demo app, which means alphabetized by demo title, not filename
+ demos = files([
+@@ -17,7 +18,6 @@ demos = files([
+   'css_basics.c',
+   'css_blendmodes.c',
+   'css_multiplebgs.c',
+-  'css_pixbufs.c',
+   'css_shadows.c',
+   'cursors.c',
+   'dialog.c',
+@@ -42,10 +42,7 @@ demos = files([
+   'headerbar.c',
+   'hypertext.c',
+   'iconscroll.c',
+-  'iconview.c',
+   'iconview_edit.c',
+-  'image_filtering.c',
+-  'image_scaling.c',
+   'images.c',
+   'infobar.c',
+   'layoutmanager.c',
+@@ -82,9 +79,7 @@ demos = files([
+   'path_fill.c',
+   'path_maze.c',
+   'path_spinner.c',
+-  'path_sweep.c',
+   'path_text.c',
+-  'path_walk.c',
+   'peg_solitaire.c',
+   'pickers.c',
+   'printing.c',
+@@ -98,7 +93,6 @@ demos = files([
+   'shortcut_triggers.c',
+   'sidebar.c',
+   'sizegroup.c',
+-  'sliding_puzzle.c',
+   'snapping.c',
+   'spinbutton.c',
+   'spinner.c',
+@@ -112,7 +106,6 @@ demos = files([
+   'textscroll.c',
+   'themes.c',
+   'theming_style_classes.c',
+-  'transparent.c',
+   'tree_store.c',
+   'video_player.c',
+ ])
+@@ -128,7 +121,6 @@ extra_demo_sources = files([
+   'demo2layout.c',
+   'demo2widget.c',
+   'demo4widget.c',
+-  'filter_paintable.c',
+   'fontify.c',
+   'fontplane.c',
+   'four_point_transform.c',
+--- a/demos/gtk-demo/path_text.c
++++ b/demos/gtk-demo/path_text.c
+@@ -5,6 +5,7 @@
+  * It also demonstrates that paths can be filled with more interesting
+  * content than just plain colors.
+  */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <glib/gi18n.h>
+ #include <gtk/gtk.h>
+@@ -556,7 +557,7 @@ gtk_path_widget_init (GtkPathWidget *sel
+   self->points[2] = GRAPHENE_POINT_INIT (0.7, 0.1);
+   self->points[3] = GRAPHENE_POINT_INIT (0.9, 0.9);
+ 
+-  self->background = GDK_PAINTABLE (gdk_texture_new_from_resource ("/sliding_puzzle/portland-rose.jpg"));
++  self->background = GDK_PAINTABLE (gdk_texture_new_from_resource ("/aspect_frame/ducky.png"));
+ 
+   gtk_path_widget_set_text (self, "It's almost working");
+ }
+--- a/demos/gtk-demo/video_player.c
++++ b/demos/gtk-demo/video_player.c
+@@ -4,6 +4,7 @@
+  *
+  * This is a simple video player using just GTK widgets.
+  */
++/* Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). */
+ 
+ #include <gtk/gtk.h>
+ 
+@@ -80,17 +81,6 @@ logo_clicked_cb (GtkWidget *button,
+ }
+ 
+ static void
+-bbb_clicked_cb (GtkWidget *button,
+-                gpointer   video)
+-{
+-  GFile *file;
+-
+-  file = g_file_new_for_uri ("https://download.blender.org/peach/trailer/trailer_400p.ogg");
+-  gtk_video_set_file (GTK_VIDEO (video), file);
+-  g_object_unref (file);
+-}
+-
+-static void
+ fullscreen_clicked_cb (GtkWidget *button,
+                        gpointer   unused)
+ {
+@@ -162,19 +152,6 @@ do_video_player (GtkWidget *do_widget)
+                                       -1);
+       gtk_header_bar_pack_start (GTK_HEADER_BAR (title), button);
+ 
+-      button = gtk_button_new ();
+-      image = gtk_image_new_from_resource ("/video-player/bbb.png");
+-      gtk_accessible_update_relation (GTK_ACCESSIBLE (image),
+-                                      GTK_ACCESSIBLE_RELATION_LABELLED_BY, button, NULL,
+-                                      -1);
+-      gtk_image_set_pixel_size (GTK_IMAGE (image), 24);
+-      gtk_button_set_child (GTK_BUTTON (button), image);
+-      g_signal_connect (button, "clicked", G_CALLBACK (bbb_clicked_cb), video);
+-      gtk_accessible_update_property (GTK_ACCESSIBLE (button),
+-                                      GTK_ACCESSIBLE_PROPERTY_LABEL, "Big Buck Bunny",
+-                                      -1);
+-      gtk_header_bar_pack_start (GTK_HEADER_BAR (title), button);
+-
+       fullscreen_button = gtk_button_new_from_icon_name ("view-fullscreen-symbolic");
+       g_signal_connect (fullscreen_button, "clicked", G_CALLBACK (fullscreen_clicked_cb), NULL);
+       gtk_accessible_update_property (GTK_ACCESSIBLE (fullscreen_button),
+--- a/demos/widget-factory/widget-factory.c
++++ b/demos/widget-factory/widget-factory.c
+@@ -18,6 +18,8 @@
+  * Authored by Andrea Cimitan <andrea.cimitan@canonical.com>
+  *
+  * Modified 2026-12-19: shows the logo from a PNG resource (LGPL-2.1 section 2(b)).
++ *
++ * Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -758,37 +760,6 @@ on_range_to_changed (GtkSpinButton *to)
+     gtk_spin_button_set_value (from, v2);
+ }
+ 
+-static GdkContentProvider *
+-on_picture_drag_prepare (GtkDragSource *source,
+-                         double         x,
+-                         double         y,
+-                         gpointer       unused)
+-{
+-  GtkWidget *picture;
+-
+-  picture = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (source));
+-
+-  return gdk_content_provider_new_typed (GDK_TYPE_TEXTURE, gtk_picture_get_paintable (GTK_PICTURE (picture)));
+-}
+-
+-static gboolean
+-on_picture_drop (GtkDropTarget *dest,
+-                 const GValue  *value,
+-                 double         x,
+-                 double         y,
+-                 gpointer       unused)
+-{
+-  GtkWidget *picture;
+-  GdkPaintable *paintable;
+-
+-  picture = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (dest));
+-  paintable = g_value_get_object (value);
+-
+-  gtk_picture_set_paintable (GTK_PICTURE (picture), paintable);
+-
+-  return TRUE;
+-}
+-
+ static void
+ info_bar_response (GtkWidget *infobar, int response_id)
+ {
+@@ -1281,15 +1252,10 @@ populate_flowbox (GtkWidget *flowbox)
+   GFile *file;
+   GInputStream *stream;
+   BackgroundData *bd;
+-  GdkPixbuf *pixbuf;
+   GdkTexture *texture;
+   GtkWidget *child;
+   guchar *data;
+   GBytes *bytes;
+-  int i;
+-  const char *resources[] = {
+-    "sunset.jpg", "portland-rose.jpg", "beach.jpg", "nyc.jpg"
+-  };
+ 
+   if (GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (flowbox), "populated")))
+     return;
+@@ -1307,18 +1273,6 @@ populate_flowbox (GtkWidget *flowbox)
+   gtk_widget_add_css_class (child, "frame");
+   gtk_flow_box_insert (GTK_FLOW_BOX (flowbox), child, -1);
+ 
+-  for (i = 0; i < G_N_ELEMENTS (resources); i++)
+-    {
+-      filename = g_strconcat ("/org/gtk/WidgetFactory4/", resources[i], NULL);
+-      pixbuf = gdk_pixbuf_new_from_resource_at_scale (filename, 110, 110, TRUE, NULL);
+-G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+-      texture = gdk_texture_new_for_pixbuf (pixbuf);
+-G_GNUC_END_IGNORE_DEPRECATIONS
+-      add_background (flowbox, filename, texture, TRUE);
+-      g_object_unref (texture);
+-      g_object_unref (pixbuf);
+-    }
+-
+   location = "/usr/share/backgrounds/gnome";
+   dir = g_dir_open (location, 0, &error);
+   if (error)
+@@ -2115,68 +2069,6 @@ hide_widget (GtkWidget *widget)
+   gtk_widget_set_visible (widget, FALSE);
+ }
+ 
+-static void
+-load_texture_thread (GTask *task,
+-                     gpointer source_object,
+-                     gpointer task_data,
+-                     GCancellable *cancellable)
+-{
+-  const char *resource_path = (const char *) task_data;
+-  GBytes *bytes;
+-  GdkTexture *texture;
+-  GError *error = NULL;
+-
+-  bytes = g_resources_lookup_data (resource_path, 0, &error);
+-  if (!bytes)
+-    {
+-      g_task_return_error (task, error);
+-      return;
+-    }
+-
+-  texture = gdk_texture_new_from_bytes (bytes, &error);
+-  g_bytes_unref (bytes);
+-
+-  if (!texture)
+-    {
+-      g_task_return_error (task, error);
+-      return;
+-    }
+-
+-  g_task_return_pointer (task, texture, g_object_unref);
+-}
+-
+-static void
+-load_texture_done (GObject *source,
+-                   GAsyncResult *result,
+-                   gpointer data)
+-{
+-  GtkWidget *picture = GTK_WIDGET (source);
+-  GdkTexture *texture;
+-  GError *error = NULL;
+-
+-  texture = g_task_propagate_pointer (G_TASK (result), &error);
+-  if (!texture)
+-    {
+-      g_warning ("%s", error->message);
+-      g_error_free (error);
+-      return;
+-    }
+-
+-  gtk_picture_set_paintable (GTK_PICTURE (picture), GDK_PAINTABLE (texture));
+-  g_object_unref (texture);
+-}
+-
+-static void
+-load_texture_in_thread (GtkWidget  *picture,
+-                        const char *resource_path)
+-{
+-  GTask *task = g_task_new (picture, NULL, load_texture_done, NULL);
+-  g_task_set_source_tag (task, load_texture_in_thread);
+-  g_task_set_task_data (task, (gpointer)resource_path, NULL);
+-  g_task_run_in_thread (task, load_texture_thread);
+-  g_object_unref (task);
+-}
+-
+ static GFile *
+ resource_file_new (const char *resource_path)
+ {
+@@ -2208,6 +2100,24 @@ builder_add_symbolic (GtkBuilder *builde
+ }
+ 
+ static void
++builder_add_themed (GtkBuilder *builder,
++                    const char *name,
++                    const char *icon_name,
++                    const char *fallback)
++{
++  const char *fallbacks[] = { fallback, NULL };
++  GtkIconTheme *theme;
++  GtkIconPaintable *paintable;
++
++  theme = gtk_icon_theme_get_for_display (gdk_display_get_default ());
++  paintable = gtk_icon_theme_lookup_icon (theme, icon_name, fallbacks, 16, 1, GTK_TEXT_DIR_NONE, 0);
++
++  gtk_builder_expose_object (builder, name, G_OBJECT (paintable));
++
++  g_object_unref (paintable);
++}
++
++static void
+ set_paintable_clock (GtkWidget *window,
+                      GtkSvg    *svg)
+ {
+@@ -2299,8 +2209,6 @@ activate (GApplication *app)
+   gtk_builder_cscope_add_callback (scope, on_page_combo_changed);
+   gtk_builder_cscope_add_callback (scope, on_range_from_changed);
+   gtk_builder_cscope_add_callback (scope, on_range_to_changed);
+-  gtk_builder_cscope_add_callback (scope, on_picture_drag_prepare);
+-  gtk_builder_cscope_add_callback (scope, on_picture_drop);
+   gtk_builder_cscope_add_callback (scope, tab_close_cb);
+   gtk_builder_cscope_add_callback (scope, increase_icon_size);
+   gtk_builder_cscope_add_callback (scope, decrease_icon_size);
+@@ -2318,22 +2226,22 @@ activate (GApplication *app)
+   builder_add_symbolic (builder, "window-close-symbolic", "/org/gtk/libgtk/icons/window-close-symbolic.svg");
+   builder_add_symbolic (builder, "emblem-system-symbolic", "/org/gtk/libgtk/icons/emblem-system-symbolic.svg");
+   builder_add_symbolic (builder, "object-select-symbolic", "/org/gtk/libgtk/icons/object-select-symbolic.svg");
+-  builder_add_symbolic (builder, "appointment-soon-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/status/appointment-soon-symbolic.svg");
+-  builder_add_symbolic (builder, "document-new-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/document-new-symbolic.svg");
++  builder_add_themed (builder, "appointment-soon-symbolic", "appointment-soon-symbolic", "document-open-recent-symbolic");
++  builder_add_themed (builder, "document-new-symbolic", "document-new-symbolic", "list-add-symbolic");
+   builder_add_symbolic (builder, "document-save-symbolic", "/org/gtk/libgtk/icons/document-save-symbolic.svg");
+   builder_add_symbolic (builder, "edit-find-symbolic", "/org/gtk/libgtk/icons/edit-find-symbolic.svg");
+   builder_add_symbolic (builder, "insert-image-symbolic", "/org/gtk/libgtk/icons/insert-image-symbolic.svg");
+-  builder_add_symbolic (builder, "zoom-out-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/zoom-out-symbolic.svg");
+-  builder_add_symbolic (builder, "zoom-in-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/zoom-in-symbolic.svg");
+-  builder_add_symbolic (builder, "zoom-original-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/zoom-original-symbolic.svg");
++  builder_add_symbolic (builder, "zoom-out-symbolic", "/org/gtk/libgtk/icons/zoom-out-symbolic.svg");
++  builder_add_symbolic (builder, "zoom-in-symbolic", "/org/gtk/libgtk/icons/zoom-in-symbolic.svg");
++  builder_add_symbolic (builder, "zoom-original-symbolic", "/org/gtk/libgtk/icons/zoom-original-symbolic.svg");
+   builder_add_symbolic (builder, "media-record-symbolic", "/org/gtk/libgtk/icons/media-record-symbolic.svg");
+   builder_add_symbolic (builder, "view-grid-symbolic", "/org/gtk/libgtk/icons/view-grid-symbolic.svg");
+   builder_add_symbolic (builder, "view-list-symbolic", "/org/gtk/libgtk/icons/view-list-symbolic.svg");
+   builder_add_symbolic (builder, "view-more-symbolic", "/org/gtk/libgtk/icons/view-more-symbolic.svg");
+   builder_add_symbolic (builder, "document-open-symbolic", "/org/gtk/libgtk/icons/document-open-symbolic.svg");
+-  builder_add_symbolic (builder, "send-to-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/send-to-symbolic.svg");
+-  builder_add_symbolic (builder, "view-fullscreen-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/view-fullscreen-symbolic.svg");
+-  builder_add_symbolic (builder, "start-new-symbolic", "/org/gtk/WidgetFactory4/icons/scalable/actions/star-new-symbolic.svg");
++  builder_add_themed (builder, "send-to-symbolic", "send-to-symbolic", "go-next-symbolic");
++  builder_add_symbolic (builder, "view-fullscreen-symbolic", "/org/gtk/libgtk/icons/view-fullscreen-symbolic.svg");
++  builder_add_themed (builder, "start-new-symbolic", "star-new-symbolic", "bookmark-new-symbolic");
+   builder_add_symbolic (builder, "edit-cut-symbolic", "/org/gtk/libgtk/icons/edit-cut-symbolic.svg");
+   builder_add_symbolic (builder, "edit-copy-symbolic", "/org/gtk/libgtk/icons/edit-copy-symbolic.svg");
+   builder_add_symbolic (builder, "edit-paste-symbolic", "/org/gtk/libgtk/icons/edit-paste-symbolic.svg");
+@@ -2351,13 +2259,6 @@ activate (GApplication *app)
+ 
+   window = (GtkWindow *)gtk_builder_get_object (builder, "window");
+ 
+-  load_texture_in_thread ((GtkWidget *)gtk_builder_get_object (builder, "notebook_sunset"),
+-                          "/org/gtk/WidgetFactory4/sunset.jpg");
+-  load_texture_in_thread ((GtkWidget *)gtk_builder_get_object (builder, "notebook_nyc"),
+-                          "/org/gtk/WidgetFactory4/nyc.jpg");
+-  load_texture_in_thread ((GtkWidget *)gtk_builder_get_object (builder, "notebook_beach"),
+-                          "/org/gtk/WidgetFactory4/beach.jpg");
+-
+   if (g_strcmp0 (PROFILE, "devel") == 0)
+     gtk_widget_add_css_class (GTK_WIDGET (window), "devel");
+ 
+--- a/demos/widget-factory/widget-factory.gresource.xml
++++ b/demos/widget-factory/widget-factory.gresource.xml
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!-- Modified 2026-12-19: shows the logo from a PNG resource (LGPL-2.1 section 2(b)). -->
++<!-- Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). -->
+ <gresources>
+   <gresource prefix="/org/gtk/WidgetFactory4">
+     <file preprocess="xml-stripblanks">widget-factory.ui</file>
+@@ -11,46 +12,8 @@
+     <file preprocess="xml-stripblanks">help-overlay.ui</file>
+   </gresource>
+   <gresource prefix="/org/gtk/WidgetFactory4">
+-    <file>icons/scalable/actions/call-start-symbolic.svg</file>
+-    <file>icons/scalable/actions/call-stop-symbolic.svg</file>
+-    <file>icons/scalable/actions/document-new-symbolic.svg</file>
+-    <file>icons/scalable/actions/format-indent-less-symbolic-rtl.svg</file>
+-    <file>icons/scalable/actions/format-indent-less-symbolic.svg</file>
+-    <file>icons/scalable/actions/format-indent-more-symbolic-rtl.svg</file>
+-    <file>icons/scalable/actions/format-indent-more-symbolic.svg</file>
+-    <file>icons/scalable/actions/format-justify-center-symbolic.svg</file>
+-    <file>icons/scalable/actions/format-justify-fill-symbolic.svg</file>
+-    <file>icons/scalable/actions/format-justify-left-symbolic.svg</file>
+-    <file>icons/scalable/actions/format-justify-right-symbolic.svg</file>
+-    <file>icons/scalable/actions/insert-link-symbolic.svg</file>
+-    <file>icons/scalable/actions/send-to-symbolic.svg</file>
+-    <file>icons/scalable/actions/star-new-symbolic.svg</file>
+-    <file>icons/scalable/actions/view-continuous-symbolic.svg</file>
+-    <file>icons/scalable/actions/view-dual-symbolic.svg</file>
+-    <file>icons/scalable/actions/view-paged-symbolic.svg</file>
+-    <file>icons/scalable/actions/view-fullscreen-symbolic.svg</file>
+-    <file>icons/scalable/actions/zoom-in-symbolic.svg</file>
+-    <file>icons/scalable/actions/zoom-original-symbolic.svg</file>
+-    <file>icons/scalable/actions/zoom-out-symbolic.svg</file>
+ 
+-    <file>icons/scalable/devices/audio-headphones-symbolic.svg</file>
+-    <file>icons/scalable/devices/audio-speakers-symbolic.svg</file>
+-    <file>icons/scalable/devices/audio-input-microphone-symbolic.svg</file>
+-    <file>icons/scalable/devices/camera-photo-symbolic.svg</file>
+-    <file>icons/scalable/devices/camera-web-symbolic.svg</file>
+-    <file>icons/scalable/devices/drive-optical-symbolic.svg</file>
+-    <file>icons/scalable/devices/network-wired-symbolic.svg</file>
+-    <file>icons/scalable/devices/network-wireless-symbolic.svg</file>
+-    <file>icons/scalable/devices/phone-symbolic.svg</file>
+ 
+-    <file>icons/scalable/status/appointment-soon-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-clear-night-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-few-clouds-night-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-fog-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-overcast-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-severe-alert-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-showers-symbolic.svg</file>
+-    <file>icons/scalable/status/weather-snow-symbolic.svg</file>
+     <file>icons/checked.gpa</file>
+     <file>icons/view-refresh.gpa</file>
+ 
+@@ -60,9 +23,5 @@
+   </gresource>
+   <gresource prefix="/org/gtk/WidgetFactory4">
+     <file>gtk-logo.webm</file>
+-    <file>sunset.jpg</file>
+-    <file>portland-rose.jpg</file>
+-    <file>nyc.jpg</file>
+-    <file>beach.jpg</file>
+   </gresource>
+ </gresources>
+--- a/demos/widget-factory/widget-factory.ui
++++ b/demos/widget-factory/widget-factory.ui
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!-- Modified 2026-12-19: shows the logo from a PNG resource (LGPL-2.1 section 2(b)). -->
++<!-- Modified 2026-12-20: uses only demo media with stated terms (LGPL-2.1 section 2(b)). -->
+ <interface>
+   <menu id="gear_menu_model">
+     <section>
+@@ -188,7 +189,7 @@
+       </row>
+       <row>
+         <col id="0">True</col>
+-        <col id="1">weather-clear-night-symbolic</col>
++        <col id="1">emoji-food-symbolic</col>
+         <col id="2" translatable="yes">Orville</col>
+         <col id="3" translatable="yes">Redenbacher</col>
+         <col id="4">False</col>
+@@ -290,31 +291,31 @@ Suspendisse feugiat quam quis dolor accu
+     </columns>
+     <data>
+       <row>
+-        <col id="0">audio-headphones-symbolic</col>
++        <col id="0">audio-volume-low-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">audio-speakers-symbolic</col>
++        <col id="0">audio-volume-medium-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">audio-input-microphone-symbolic</col>
++        <col id="0">audio-volume-high-symbolic</col>
+       </row>
+       <row>
+         <col id="0">bookmark-new-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">call-start-symbolic</col>
++        <col id="0">changes-allow-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">call-stop-symbolic</col>
++        <col id="0">changes-prevent-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">camera-photo-symbolic</col>
++        <col id="0">color-select-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">camera-web-symbolic</col>
++        <col id="0">display-brightness-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">document-new-symbolic</col>
++        <col id="0">document-save-symbolic</col>
+       </row>
+       <row>
+         <col id="0">document-open-recent-symbolic</col>
+@@ -326,7 +327,7 @@ Suspendisse feugiat quam quis dolor accu
+         <col id="0">drive-harddisk-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">drive-optical-symbolic</col>
++        <col id="0">media-eject-symbolic</col>
+       </row>
+       <row>
+         <col id="0">edit-clear-all-symbolic</col>
+@@ -344,43 +345,43 @@ Suspendisse feugiat quam quis dolor accu
+         <col id="0">find-location-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">format-indent-less-symbolic</col>
++        <col id="0">folder-documents-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">format-indent-more-symbolic</col>
++        <col id="0">folder-download-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">format-justify-left-symbolic</col>
++        <col id="0">folder-music-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">format-justify-center-symbolic</col>
++        <col id="0">folder-pictures-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">format-justify-right-symbolic</col>
++        <col id="0">folder-videos-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">network-wired-symbolic</col>
++        <col id="0">network-server-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">network-wireless-symbolic</col>
++        <col id="0">network-workgroup-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">phone-symbolic</col>
++        <col id="0">printer-symbolic</col>
+       </row>
+       <row>
+         <col id="0">insert-image-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">insert-link-symbolic</col>
++        <col id="0">text-x-generic-symbolic</col>
+       </row>
+       <row>
+         <col id="0">insert-object-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">view-continuous-symbolic</col>
++        <col id="0">view-conceal-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">view-dual-symbolic</col>
++        <col id="0">view-reveal-symbolic</col>
+       </row>
+       <row>
+         <col id="0">view-fullscreen-symbolic</col>
+@@ -392,28 +393,28 @@ Suspendisse feugiat quam quis dolor accu
+         <col id="0">view-list-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">view-paged-symbolic</col>
++        <col id="0">view-refresh-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-clear-night-symbolic</col>
++        <col id="0">window-close-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-few-clouds-night-symbolic</col>
++        <col id="0">window-maximize-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-fog-symbolic</col>
++        <col id="0">window-minimize-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-overcast-symbolic</col>
++        <col id="0">window-restore-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-severe-alert-symbolic</col>
++        <col id="0">zoom-in-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-showers-symbolic</col>
++        <col id="0">zoom-original-symbolic</col>
+       </row>
+       <row>
+-        <col id="0">weather-snow-symbolic</col>
++        <col id="0">zoom-out-symbolic</col>
+       </row>
+     </data>
+   </object>
+@@ -1267,89 +1268,6 @@ Suspendisse feugiat quam quis dolor accu
+                         <property name="spacing">10</property>
+                         <property name="homogeneous">1</property>
+                         <child>
+-                          <object class="GtkNotebook" id="notebook1">
+-                            <child>
+-                              <object class="GtkNotebookPage">
+-                                <property name="child">
+-                                  <object class="GtkPicture" id="notebook_sunset">
+-                                    <property name="content-fit">cover</property>
+-                                    <property name="alternative-text">Sunset on the pond</property>
+-                                    <child>
+-                                      <object class="GtkDragSource">
+-                                        <signal name="prepare" handler="on_picture_drag_prepare" swapped="no"/>
+-                                      </object>
+-                                    </child>
+-                                    <child>
+-                                      <object class="GtkDropTarget">
+-                                        <property name="actions">copy</property>
+-                                        <property name="formats">GdkTexture</property>
+-                                        <signal name="drop" handler="on_picture_drop" swapped="no"/>
+-                                      </object>
+-                                    </child>
+-                                  </object>
+-                                </property>
+-                                <property name="tab">
+-                                  <object class="GtkLabel" id="label5">
+-                                    <property name="label" translatable="1">Sunset</property>
+-                                  </object>
+-                                </property>
+-                              </object>
+-                            </child>
+-                            <child>
+-                              <object class="GtkNotebookPage">
+-                                <property name="child">
+-                                  <object class="GtkPicture" id="notebook_nyc">
+-                                    <property name="alternative-text">New York from above</property>
+-                                    <child>
+-                                      <object class="GtkDragSource">
+-                                        <signal name="prepare" handler="on_picture_drag_prepare" swapped="no"/>
+-                                      </object>
+-                                    </child>
+-                                    <child>
+-                                      <object class="GtkDropTarget">
+-                                        <property name="actions">copy</property>
+-                                        <property name="formats">GdkTexture</property>
+-                                        <signal name="drop" handler="on_picture_drop" swapped="no"/>
+-                                      </object>
+-                                    </child>
+-                                  </object>
+-                                </property>
+-                                <property name="tab">
+-                                  <object class="GtkLabel" id="label6">
+-                                    <property name="label" translatable="1">NYC</property>
+-                                  </object>
+-                                </property>
+-                              </object>
+-                            </child>
+-                            <child>
+-                              <object class="GtkNotebookPage">
+-                                <property name="child">
+-                                  <object class="GtkPicture" id="notebook_beach">
+-                                    <property name="alternative-text">Rodeo beach</property>
+-                                    <child>
+-                                      <object class="GtkDragSource">
+-                                        <signal name="prepare" handler="on_picture_drag_prepare" swapped="no"/>
+-                                      </object>
+-                                    </child>
+-                                    <child>
+-                                      <object class="GtkDropTarget">
+-                                        <property name="actions">copy</property>
+-                                        <property name="formats">GdkTexture</property>
+-                                        <signal name="drop" handler="on_picture_drop" swapped="no"/>
+-                                      </object>
+-                                    </child>
+-                                  </object>
+-                                </property>
+-                                <property name="tab">
+-                                  <object class="GtkLabel" id="label7">
+-                                    <property name="label" translatable="1">Beach</property>
+-                                  </object>
+-                                </property>
+-                              </object>
+-                            </child>
+-                          </object>
+-                        </child>
+-                        <child>
+                           <object class="GtkNotebook" id="notebook2">
+                             <property name="tab-pos">1</property>
+                             <child>

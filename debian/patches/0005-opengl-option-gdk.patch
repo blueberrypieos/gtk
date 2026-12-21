@@ -1,0 +1,2165 @@
+Description: Make OpenGL optional in GDK through the opengl option
+ The opengl option makes libepoxy optional. With it disabled, the GL
+ context, GL texture and cairo-from-GL code come from
+ debian/src/gdk/gdkgl-none.c. GdkGLContext, GdkGLTexture and
+ GdkGLTextureBuilder keep their types and functions.
+ gdk_display_prepare_gl, gdk_display_create_gl_context and
+ gdk_surface_create_gl_context return GDK_GL_ERROR_NOT_AVAILABLE.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-19
+---
+diff --git a/gdk/gdkdisplay.c b/gdk/gdkdisplay.c
+index ff32fee..662cd71 100644
+--- a/gdk/gdkdisplay.c
++++ b/gdk/gdkdisplay.c
+@@ -17,6 +17,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -1075,6 +1077,11 @@ gdk_display_init_gl (GdkDisplay *self)
+       return;
+     }
+ 
++#ifndef GDK_RENDERING_GL
++  g_set_error_literal (&priv->gl_error, GDK_GL_ERROR,
++                       GDK_GL_ERROR_NOT_AVAILABLE,
++                       _("OpenGL support disabled during GTK build"));
++#else
+   context = GDK_DISPLAY_GET_CLASS (self)->init_gl (self, &priv->gl_error);
+   if (context == NULL)
+     return;
+@@ -1098,6 +1105,7 @@ gdk_display_init_gl (GdkDisplay *self)
+   gdk_gl_backend_use (GDK_GL_CONTEXT_GET_CLASS (context)->backend_type);
+ 
+   gdk_profiler_end_mark (before, "Init OpenGL", NULL);
++#endif
+ }
+ 
+ /**
+diff --git a/gdk/gdkglcontextprivate.h b/gdk/gdkglcontextprivate.h
+index 5411579..07368b6 100644
+--- a/gdk/gdkglcontextprivate.h
++++ b/gdk/gdkglcontextprivate.h
+@@ -16,6 +16,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #pragma once
+@@ -183,6 +185,7 @@ gboolean                gdk_gl_context_use_es_bgra              (GdkGLContext
+ 
+ gboolean                gdk_gl_context_has_vertex_arrays        (GdkGLContext    *self) G_GNUC_PURE;
+ 
++#ifdef GDK_RENDERING_GL
+ void                    gdk_gl_context_download                 (GdkGLContext    *self,
+                                                                  GLuint           tex_id,
+                                                                  GdkMemoryFormat  tex_format,
+@@ -190,6 +193,7 @@ void                    gdk_gl_context_download                 (GdkGLContext
+                                                                  guchar          *dest_data,
+                                                                  const GdkMemoryLayout *dest_layout,
+                                                                  GdkColorState   *dest_color_state);
++#endif
+ 
+ gboolean                gdk_gl_context_export_dmabuf            (GdkGLContext    *self,
+                                                                  unsigned int     texture_id,
+diff --git a/gdk/gdkmemoryformat.c b/gdk/gdkmemoryformat.c
+index acf3c6d..a65af35 100644
+--- a/gdk/gdkmemoryformat.c
++++ b/gdk/gdkmemoryformat.c
+@@ -15,6 +15,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authors: Benjamin Otte <otte@gnome.org>
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -940,12 +942,14 @@ struct _GdkMemoryFormatDescription
+   struct {
+     guint plane;
+     GdkSwizzle swizzle;
++#ifdef GDK_RENDERING_GL
+     struct {
+       GLint internal_format;
+       GLint internal_srgb_format;
+       GLenum format;
+       GLenum type;
+     } gl;
++#endif
+     guint32 dmabuf_fourcc;
+   } shader[3];
+ #ifdef GDK_RENDERING_VULKAN
+@@ -1017,12 +1021,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_BGRA,
+                 .internal_srgb_format = 0,
+                 .format = GL_BGRA,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1086,12 +1092,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_BGRA,
+                 .type = GDK_GL_UNSIGNED_BYTE_FLIPPED,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1154,12 +1162,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1219,12 +1229,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_RGBA,
+                 .type = GDK_GL_UNSIGNED_BYTE_FLIPPED,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1284,12 +1296,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_BGRA,
+                 .internal_srgb_format = -1,
+                 .format = GL_BGRA,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1349,12 +1363,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_BGRA,
+                 .type = GDK_GL_UNSIGNED_BYTE_FLIPPED,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1413,12 +1429,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1478,12 +1496,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_RGBA,
+                 .type = GDK_GL_UNSIGNED_BYTE_FLIPPED,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1543,12 +1563,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, G, B, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_BGRA,
+                 .internal_srgb_format = -1,
+                 .format = GL_BGRA,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1613,12 +1635,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, G, B, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_BGRA,
+                 .type = GDK_GL_UNSIGNED_BYTE_FLIPPED,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1682,12 +1706,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, G, B, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1748,12 +1774,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, G, B, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .internal_srgb_format = GL_SRGB8_ALPHA8,
+                 .format = GL_RGBA,
+                 .type = GDK_GL_UNSIGNED_BYTE_FLIPPED,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1814,12 +1842,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB8,
+                 .internal_srgb_format = GL_SRGB8,
+                 .format = GL_RGB,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1879,12 +1909,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB8,
+                 .internal_srgb_format = GL_SRGB8,
+                 .format = GL_BGR,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -1947,12 +1979,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGB,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2014,12 +2048,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2081,12 +2117,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2148,12 +2186,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB16F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGB,
+                 .type = GL_HALF_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2214,12 +2254,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA16F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_HALF_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2280,12 +2322,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA16F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_HALF_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2347,12 +2391,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB32F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGB,
+                 .type = GL_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2413,12 +2459,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA32F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2479,12 +2527,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA32F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2544,12 +2594,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, G),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .internal_srgb_format = -1,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+     },
+@@ -2609,12 +2661,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, G),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .internal_srgb_format = -1,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2674,12 +2728,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .internal_srgb_format = -1,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2742,12 +2798,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, G),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2810,12 +2868,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, G),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2878,12 +2938,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -2943,12 +3005,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, R),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .internal_srgb_format = -1,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -3011,12 +3075,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, R),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .internal_srgb_format = -1,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -3078,12 +3144,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, R),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RED,
+                 .type = GL_HALF_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -3145,12 +3213,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, R, R, R),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R32F,
+                 .internal_srgb_format = -1,
+                 .format = GL_RED,
+                 .type = GL_FLOAT,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -3215,21 +3285,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_GR88,
+         },
+     },
+@@ -3294,21 +3368,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE (G, R, B, A),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_RG88,
+         },
+     },
+@@ -3373,21 +3451,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_GR88,
+         },
+     },
+@@ -3452,21 +3534,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE (G, R, B, A),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_RG88,
+         },
+     },
+@@ -3531,21 +3617,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_GR88,
+         },
+     },
+@@ -3610,21 +3700,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE (G, R, B, A),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_RG88,
+         },
+     },
+@@ -3690,21 +3784,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG16,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_GR1616),
+         },
+     },
+@@ -3770,21 +3868,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG16,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_GR1616),
+         },
+     },
+@@ -3850,21 +3952,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG16,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_GR1616),
+         },
+     },
+@@ -3933,31 +4039,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4026,31 +4138,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4119,31 +4237,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4212,31 +4336,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4305,31 +4435,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4398,31 +4534,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4491,31 +4633,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4584,31 +4732,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4677,31 +4831,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4770,31 +4930,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R8,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_R8,
+         },
+     },
+@@ -4855,21 +5021,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (G, A, 0, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+     },
+@@ -4930,21 +5100,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (A, G, 0, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+     },
+@@ -5005,21 +5179,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (G, R, B, A),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, B, 0, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+     },
+@@ -5080,21 +5258,25 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (G, R, B, A),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RG8,
+                 .format = GL_RG,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (B, R, 0, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGBA8,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_BYTE
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         },
+     },
+@@ -5164,31 +5346,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5258,31 +5446,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5352,31 +5546,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5446,31 +5646,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5540,31 +5746,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5634,31 +5846,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5728,31 +5946,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5822,31 +6046,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -5916,31 +6146,37 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 1,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+         {
+             .plane = 2,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_R16,
+                 .format = GL_RED,
+                 .type = GL_UNSIGNED_SHORT
+             },
++#endif
+             .dmabuf_fourcc = DRM_FORMAT_LE_ONLY (DRM_FORMAT_R16),
+         },
+     },
+@@ -6001,12 +6237,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB10_A2,
+                 .internal_srgb_format = -1,
+                 .format = GL_BGRA,
+                 .type = GL_UNSIGNED_INT_2_10_10_10_REV,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -6067,12 +6305,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB10_A2,
+                 .internal_srgb_format = -1,
+                 .format = GL_BGRA,
+                 .type = GL_UNSIGNED_INT_2_10_10_10_REV,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -6134,12 +6374,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, G, B, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB10_A2,
+                 .internal_srgb_format = -1,
+                 .format = GL_BGRA,
+                 .type = GL_UNSIGNED_INT_2_10_10_10_REV,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -6204,12 +6446,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB10_A2,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_INT_2_10_10_10_REV,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -6270,12 +6514,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE_IDENTITY,
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB10_A2,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_INT_2_10_10_10_REV,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -6337,12 +6583,14 @@ static const GdkMemoryFormatDescription memory_formats[] = {
+         {
+             .plane = 0,
+             .swizzle = GDK_SWIZZLE (R, G, B, 1),
++#ifdef GDK_RENDERING_GL
+             .gl = {
+                 .internal_format = GL_RGB10_A2,
+                 .internal_srgb_format = -1,
+                 .format = GL_RGBA,
+                 .type = GL_UNSIGNED_INT_2_10_10_10_REV,
+             },
++#endif
+             .dmabuf_fourcc = 0,
+         }
+     },
+@@ -6715,6 +6963,7 @@ gdk_memory_depth_get_alpha_format (GdkMemoryDepth depth)
+     }
+ }
+ 
++#ifdef GDK_RENDERING_GL
+ gboolean
+ gdk_memory_format_gl_format (GdkMemoryFormat  format,
+                              gsize            plane,
+@@ -6739,6 +6988,7 @@ gdk_memory_format_gl_format (GdkMemoryFormat  format,
+ 
+   return TRUE;
+ }
++#endif
+ 
+ #ifdef GDK_RENDERING_VULKAN
+ 
+diff --git a/gdk/gdkmemoryformatprivate.h b/gdk/gdkmemoryformatprivate.h
+index 3b822f4..bcaf517 100644
+--- a/gdk/gdkmemoryformatprivate.h
++++ b/gdk/gdkmemoryformatprivate.h
+@@ -15,6 +15,8 @@
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
+  *
+  * Authors: Benjamin Otte <otte@gnome.org>
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #pragma once
+@@ -25,12 +27,14 @@
+ #include "gdkswizzleprivate.h"
+ #include "gdktypes.h"
+ 
++#ifdef GDK_RENDERING_GL
+ /* epoxy needs this, see https://github.com/anholt/libepoxy/issues/299 */
+ #ifdef GDK_WINDOWING_WIN32
+ #include <windows.h>
+ #endif
+ 
+ #include <epoxy/gl.h>
++#endif
+ 
+ #ifdef GDK_RENDERING_VULKAN
+ #include <vulkan/vulkan.h>
+@@ -112,6 +116,7 @@ gsize                   gdk_memory_format_get_shader_plane  (GdkMemoryFormat
+                                                              gsize                      *width_subsample,
+                                                              gsize                      *height_subsample,
+                                                              gsize                      *bpp);
++#ifdef GDK_RENDERING_GL
+ gboolean                gdk_memory_format_gl_format         (GdkMemoryFormat             format,
+                                                              gsize                       plane,
+                                                              gboolean                    gles,
+@@ -120,6 +125,7 @@ gboolean                gdk_memory_format_gl_format         (GdkMemoryFormat
+                                                              GLenum                     *out_format,
+                                                              GLenum                     *out_type,
+                                                              GdkSwizzle                 *out_swizzle) G_GNUC_WARN_UNUSED_RESULT;
++#endif
+ #ifdef GDK_RENDERING_VULKAN
+ VkFormat                gdk_memory_format_vk_format         (GdkMemoryFormat             format,
+                                                              VkComponentMapping         *out_swizzle,
+diff --git a/gdk/gdkswizzleprivate.h b/gdk/gdkswizzleprivate.h
+index 9bc345f..793e0d3 100644
+--- a/gdk/gdkswizzleprivate.h
++++ b/gdk/gdkswizzleprivate.h
+@@ -1,14 +1,17 @@
++/* Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)). */
+ #pragma once
+ 
+ #include "gdkdxgiformatprivate.h"
+ #include "gdktypes.h"
+ 
++#ifdef GDK_RENDERING_GL
+ /* epoxy needs this, see https://github.com/anholt/libepoxy/issues/299 */
+ #ifdef GDK_WINDOWING_WIN32
+ #include <windows.h>
+ #endif
+ 
+ #include <epoxy/gl.h>
++#endif
+ 
+ #ifdef GDK_RENDERING_VULKAN
+ #include <vulkan/vulkan.h>
+@@ -121,6 +124,7 @@ gdk_swizzle_to_vk_component_mapping (GdkSwizzle          swizzle,
+ }
+ #endif
+ 
++#ifdef GDK_RENDERING_GL
+ static inline GLint
+ gdk_swizzle_component_to_gl (GdkSwizzleComponent swizzle)
+ {
+@@ -153,3 +157,4 @@ gdk_swizzle_to_gl (GdkSwizzle swizzle,
+   out_swizzle[2] = gdk_swizzle_component_to_gl (gdk_swizzle_get_component (swizzle, 2));
+   out_swizzle[3] = gdk_swizzle_component_to_gl (gdk_swizzle_get_component (swizzle, 3));
+ }
++#endif
+diff --git a/gdk/meson.build b/gdk/meson.build
+index 1391f7d..93e77b9 100644
+--- a/gdk/meson.build
++++ b/gdk/meson.build
+@@ -1,3 +1,4 @@
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ subdir('deprecated')
+ 
+ gdk_public_sources = files([
+@@ -38,10 +39,7 @@ gdk_public_sources = files([
+   'gdkframeclock.c',
+   'gdkframeclockidle.c',
+   'gdkframetimings.c',
+-  'gdkgl.c',
+-  'gdkglcontext.c',
+   'gdkglobals.c',
+-  'gdkgltexture.c',
+   'gdkgltexturebuilder.c',
+   'gdkhsla.c',
+   'gdkkeys.c',
+@@ -134,8 +132,20 @@ gdk_public_headers = files([
+ install_headers(gdk_public_headers, subdir: 'gtk-4.0/gdk/')
+ install_headers(gdk_deprecated_headers, subdir: 'gtk-4.0/gdk/deprecated')
+ 
++if have_gl
++  gdk_public_sources += files([
++    'gdkgl.c',
++    'gdkglcontext.c',
++    'gdkgltexture.c',
++  ])
++endif
++
+ gdk_sources = gdk_public_sources + gdk_deprecated_sources
+ 
++if not have_gl
++  gdk_sources += files('../debian/src/gdk/gdkgl-none.c')
++endif
++
+ gdk_private_h_sources = files([
+   'gdkdevicetoolprivate.h',
+   'gdkeventsprivate.h',
+@@ -189,7 +199,7 @@ gdkconfig_cdata.set('GDK_WINDOWING_WIN32', win32_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_BROADWAY', broadway_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_MACOS', macos_enabled)
+ gdkconfig_cdata.set('GDK_RENDERING_CAIRO', true)
+-gdkconfig_cdata.set('GDK_RENDERING_GL', true)
++gdkconfig_cdata.set('GDK_RENDERING_GL', have_gl)
+ gdkconfig_cdata.set('GDK_RENDERING_VULKAN', have_vulkan)
+ 
+ gdkconfig = configure_file(
+diff --git a/gdk/wayland/gdkdisplay-wayland.c b/gdk/wayland/gdkdisplay-wayland.c
+index a8b6912..f26c0f3 100644
+--- a/gdk/wayland/gdkdisplay-wayland.c
++++ b/gdk/wayland/gdkdisplay-wayland.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -1182,7 +1184,9 @@ G_GNUC_END_IGNORE_DEPRECATIONS
+   display_class->notify_startup_complete = gdk_wayland_display_notify_startup_complete;
+   display_class->get_keymap = _gdk_wayland_display_get_keymap;
+ 
++#ifdef HAVE_EGL
+   display_class->init_gl = gdk_wayland_display_init_gl;
++#endif
+ 
+   display_class->get_monitors = gdk_wayland_display_get_monitors;
+   display_class->get_monitor_at_surface = gdk_wayland_display_get_monitor_at_surface;
+diff --git a/gdk/wayland/gdkdisplay-wayland.h b/gdk/wayland/gdkdisplay-wayland.h
+index b755f68..15584ae 100644
+--- a/gdk/wayland/gdkdisplay-wayland.h
++++ b/gdk/wayland/gdkdisplay-wayland.h
+@@ -17,6 +17,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #pragma once
+@@ -25,7 +27,9 @@
+ 
+ #include <stdint.h>
+ #include <wayland-client.h>
++#ifdef HAVE_EGL
+ #include <wayland-egl.h>
++#endif
+ #include <gdk/wayland/tablet-v2-client-protocol.h>
+ #include <gdk/wayland/ext-background-effect-v1-client-protocol.h>
+ #include <gdk/wayland/gtk-shell-client-protocol.h>
+@@ -58,7 +62,9 @@
+ #include "gdkwaylanddisplay.h"
+ #include "gdkdmabuf-wayland-private.h"
+ 
++#ifdef HAVE_EGL
+ #include <epoxy/egl.h>
++#endif
+ 
+ G_BEGIN_DECLS
+ 
+diff --git a/gdk/wayland/gdkdmabuf-wayland-private.h b/gdk/wayland/gdkdmabuf-wayland-private.h
+index fef7d15..0e1f123 100644
+--- a/gdk/wayland/gdkdmabuf-wayland-private.h
++++ b/gdk/wayland/gdkdmabuf-wayland-private.h
+@@ -15,6 +15,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #pragma once
+@@ -23,7 +25,9 @@
+ 
+ #include <stdint.h>
+ #include <wayland-client.h>
++#ifdef HAVE_EGL
+ #include <wayland-egl.h>
++#endif
+ 
+ #include <glib.h>
+ #include <gdk/gdkkeys.h>
+diff --git a/gdk/wayland/gdkglcontext-wayland.c b/gdk/wayland/gdkglcontext-wayland.c
+index c2e9975..5b206ec 100644
+--- a/gdk/wayland/gdkglcontext-wayland.c
++++ b/gdk/wayland/gdkglcontext-wayland.c
+@@ -17,6 +17,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -36,7 +38,9 @@
+ 
+ #include <glib/gi18n-lib.h>
+ 
++#ifdef HAVE_EGL
+ #include <epoxy/egl.h>
++#endif
+ 
+ /**
+  * GdkWaylandGLContext:
+@@ -58,6 +62,8 @@ struct _GdkWaylandGLContextClass
+ 
+ G_DEFINE_TYPE (GdkWaylandGLContext, gdk_wayland_gl_context, GDK_TYPE_GL_CONTEXT)
+ 
++#ifdef HAVE_EGL
++
+ static void
+ gdk_wayland_gl_context_end_frame (GdkDrawContext *draw_context,
+                                   gpointer        context_data,
+@@ -157,6 +163,15 @@ gdk_wayland_gl_context_class_init (GdkWaylandGLContextClass *klass)
+   context_class->backend_type = GDK_GL_EGL;
+ }
+ 
++#else
++
++static void
++gdk_wayland_gl_context_class_init (GdkWaylandGLContextClass *klass)
++{
++}
++
++#endif
++
+ static void
+ gdk_wayland_gl_context_init (GdkWaylandGLContext *self)
+ {
+@@ -177,9 +192,15 @@ gdk_wayland_display_get_egl_display (GdkDisplay *display)
+ {
+   g_return_val_if_fail (GDK_IS_WAYLAND_DISPLAY (display), NULL);
+ 
++#ifdef HAVE_EGL
+   return gdk_display_get_egl_display (display);
++#else
++  return NULL;
++#endif
+ }
+ 
++#ifdef HAVE_EGL
++
+ GdkGLContext *
+ gdk_wayland_display_init_gl (GdkDisplay  *display,
+                              GError     **error)
+@@ -198,3 +219,4 @@ gdk_wayland_display_init_gl (GdkDisplay  *display,
+                        NULL);
+ }
+ 
++#endif
+diff --git a/gdk/wayland/gdksubsurface-wayland.c b/gdk/wayland/gdksubsurface-wayland.c
+index b8f5f98..45b4123 100644
+--- a/gdk/wayland/gdksubsurface-wayland.c
++++ b/gdk/wayland/gdksubsurface-wayland.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Lesser General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -206,6 +208,8 @@ get_dmabuf_texture_wl_buffer (GdkWaylandSubsurface *self,
+ /* }}} */
+ /* {{{ GL texture buffer handling */
+ 
++#ifdef GDK_RENDERING_GL
++
+ typedef struct {
+   GdkTexture *texture;
+   GdkDmabuf dmabuf;
+@@ -269,6 +273,7 @@ export_gl_texture_as_dmabuf (GdkDisplay *display,
+                                        gdk_gl_texture_get_id (gltexture),
+                                        dmabuf);
+ }
++#endif
+ 
+ /* }}} */
+ /* {{{ General texture buffer handling */
+@@ -297,12 +302,14 @@ get_texture_info (GdkWaylandSubsurface *self,
+       *out_premultiplied = gdk_memory_format_alpha (gdk_texture_get_format (texture)) == GDK_MEMORY_ALPHA_PREMULTIPLIED;
+       done = TRUE;
+     }
++#ifdef GDK_RENDERING_GL
+   else if (GDK_IS_GL_TEXTURE (texture))
+     {
+       done = export_gl_texture_as_dmabuf (display, texture, out_dmabuf);
+       *out_fourcc = out_dmabuf->fourcc;
+       *out_premultiplied = gdk_memory_format_alpha (gdk_texture_get_format (texture)) == GDK_MEMORY_ALPHA_PREMULTIPLIED;
+     }
++#endif
+ 
+   if (!done && GDK_DISPLAY_DEBUG_CHECK (display, FORCE_OFFLOAD))
+     {
+@@ -331,8 +338,10 @@ get_wl_buffer_from_info (GdkWaylandSubsurface *self,
+ 
+   if (GDK_IS_DMABUF_TEXTURE (texture))
+     buffer = get_dmabuf_texture_wl_buffer (self, texture);
++#ifdef GDK_RENDERING_GL
+   else if (GDK_IS_GL_TEXTURE (texture) && dmabuf->n_planes > 0)
+     buffer = get_gl_texture_wl_buffer (self, texture, dmabuf);
++#endif
+ 
+   if (!buffer && GDK_DISPLAY_DEBUG_CHECK (display, FORCE_OFFLOAD))
+     buffer = _gdk_wayland_shm_texture_get_wl_buffer (GDK_WAYLAND_DISPLAY (display), texture);
+diff --git a/meson.build b/meson.build
+index 1ef5eae..4c26ea8 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,4 +1,5 @@
+ # Modified 2026-12-19: builds the Wayland backend on Darwin (LGPL-2.1 section 2(b)).
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ project('gtk', 'c',
+         version: '4.24.2',
+         default_options: [
+@@ -484,7 +485,8 @@ pixbuf_dep        = dependency('gdk-pixbuf-2.0', version: gdk_pixbuf_req,
+ png_dep           = dependency('libpng', 'png')
+ tiff_dep          = dependency('libtiff-4', 'tiff')
+ jpeg_dep          = dependency('libjpeg', 'jpeg')
+-epoxy_dep         = dependency('epoxy', version: epoxy_req)
++epoxy_dep         = dependency('epoxy', version: epoxy_req, required: get_option('opengl'))
++have_gl           = epoxy_dep.found()
+ xkbdep            = dependency('xkbcommon', version: xkbcommon_req, required: wayland_enabled)
+ graphene_dep      = dependency('graphene-gobject-1.0', version: graphene_req,
+                                default_options: ['tests=false', 'gobject_types=true'])
+@@ -563,7 +565,7 @@ if not cairo_csi_dep.found()
+   cairo_csi_dep = cc.find_library('cairo-script-interpreter', required: get_option('build-tests'))
+ endif
+ 
+-have_egl = epoxy_dep.get_variable(
++have_egl = have_gl and epoxy_dep.get_variable(
+   pkgconfig: 'epoxy_has_egl',
+   internal: 'epoxy_has_egl',
+   default_value: '0') == '1'
+@@ -585,13 +587,17 @@ if wayland_enabled
+                               default_options: ['documentation=false', 'tests=false'])
+   wlprotocolsdep = dependency('wayland-protocols', version: wayland_proto_req,
+                               default_options: ['tests=false'])
+-  wlegldep       = dependency('wayland-egl')
+ 
+   wayland_pkgs = [
+     'wayland-client @0@'.format(wayland_req),
+     'xkbcommon @0@'.format(xkbcommon_req),
+-    'wayland-egl',
+   ]
++  if have_egl
++    wlegldep = dependency('wayland-egl')
++    wayland_pkgs += 'wayland-egl'
++  else
++    wlegldep = dependency('', required: false)
++  endif
+ endif
+ 
+ x11_pkgs = []
+diff --git a/meson.options b/meson.options
+index cb663bd..e087871 100644
+--- a/meson.options
++++ b/meson.options
+@@ -1,3 +1,4 @@
++# Modified 2026-12-19: makes OpenGL optional through the opengl option (LGPL-2.1 section 2(b)).
+ # GDK backends
+ 
+ # Windowing system backends
+@@ -57,6 +58,11 @@ option('print-cups',
+ 
+ # Optional features
+ 
++option('opengl',
++       type: 'feature',
++       value: 'enabled',
++       description : 'Enable OpenGL support including the GL renderer')
++
+ option('vulkan',
+        type: 'feature',
+        value: 'enabled',

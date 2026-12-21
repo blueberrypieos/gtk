@@ -1,0 +1,9 @@
+0001-wayland-on-darwin.patch
+0002-shm-open-cloexec.patch
+0003-math-h.patch
+0004-widget-factory-png-logo.patch
+0005-opengl-option-gdk.patch
+0006-opengl-option-gsk.patch
+0007-opengl-option-gtk.patch
+0008-wayland-scanner.patch
+0009-demo-media.patch

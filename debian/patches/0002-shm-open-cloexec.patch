@@ -1,0 +1,34 @@
+Description: Set close-on-exec with fcntl after shm_open on Darwin
+ On Darwin, shm_open takes O_CREAT, O_EXCL and O_RDWR. The Wayland shared
+ memory file gets FD_CLOEXEC from fcntl.
+Author: The Blueberry Pie OS Authors
+Forwarded: not-needed
+Last-Update: 2026-12-19
+---
+diff --git a/gdk/wayland/gdkshm.c b/gdk/wayland/gdkshm.c
+index 3a081eb..ff122d9 100644
+--- a/gdk/wayland/gdkshm.c
++++ b/gdk/wayland/gdkshm.c
+@@ -13,6 +13,8 @@
+  *
+  * You should have received a copy of the GNU Library General Public
+  * License along with this library. If not, see <http://www.gnu.org/licenses/>.
++ *
++ * Modified 2026-12-19: sets close-on-exec with fcntl after shm_open on Darwin (LGPL-2.1 section 2(b)).
+  */
+ 
+ #include "config.h"
+@@ -83,7 +85,13 @@ open_shared_memory (void)
+ 
+           sprintf (name, "/gdk-wayland-%x", g_random_int ());
+ 
++#if defined (__APPLE__)
++          ret = shm_open (name, O_CREAT | O_EXCL | O_RDWR, 0600);
++          if (ret >= 0)
++            fcntl (ret, F_SETFD, FD_CLOEXEC);
++#else
+           ret = shm_open (name, O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
++#endif
+ 
+           if (ret >= 0)
+             shm_unlink (name);

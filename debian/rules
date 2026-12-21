@@ -1,0 +1,61 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: BSD-2-Clause
+# Copyright (c) 2026 The Blueberry Pie OS Authors
+
+ifneq ($(shell pwd -P | LC_ALL=C awk '!/^[A-Za-z0-9\/._+~-]+$$/ { bad = 1 } END { print ((bad || NR != 1) ? "bad" : "ok") }'),ok)
+$(error debian/rules: the path of the tree may have only letters, digits and /._+~-: $(CURDIR))
+endif
+ifneq ($(CURDIR),$(shell pwd -P))
+$(error debian/rules: make does not see the path of the tree as the shell does)
+endif
+ifneq ($(shell test -L debian -o -L debian/build -o -L debian/files.new && echo link; \
+	test -d debian/build && find debian/build -mindepth 1 -maxdepth 1 -type l; \
+	test -d debian/build/pie && find debian/build/pie -mindepth 1 -type l \( -xtype d -o \
+		\( ! -path debian/build/pie/bin/install_name_tool ! -path debian/build/pie/bin/otool \) \)),)
+$(error debian/rules: debian, debian/build or something rules.mk writes in it is a symlink)
+endif
+
+include /usr/share/pietoolchain/rules.mk
+
+PIE_SYSROOT_DIRS += usr/share/wayland-protocols
+
+define GTK_CROSS_INI
+[built-in options]
+objc_args = [$(call pie_meson_list,$(filter-out -Os -g,$(BASE_CFLAGS)))]
+objc_link_args = [$(call pie_meson_list,$(BASE_LDFLAGS))]
+endef
+
+define NATIVE_INI
+[binaries]
+c = '/usr/bin/gcc'
+pkg-config = '/usr/bin/pkgconf'
+endef
+
+$(OBJ)/.configured:
+	mkdir -p $(OBJ)
+	$(file >$(W)/native.ini,$(NATIVE_INI))
+	$(file >$(W)/gtk-cross.ini,$(GTK_CROSS_INI))
+	meson setup $(OBJ) $(SRCROOT) --cross-file $(MESON_CROSS) --cross-file $(W)/gtk-cross.ini \
+		--native-file $(W)/native.ini \
+		--prefix=/usr -Doptimization=s -Ddebug=false -Db_ndebug=false --wrap-mode=nofallback \
+		-Dwayland-backend=true -Dx11-backend=false -Dbroadway-backend=false -Dmacos-backend=false \
+		-Dwin32-backend=false -Dandroid-backend=false -Dvulkan=enabled -Dopengl=disabled \
+		-Dmedia-gstreamer=disabled -Dprint-cups=disabled -Dprint-cpdb=disabled \
+		-Daccesskit=disabled -Dintrospection=disabled -Ddocumentation=false -Dman-pages=false \
+		-Dscreenshots=false -Dbuild-tests=false -Dbuild-testsuite=false -Dbuild-examples=false \
+		-Dbuild-demos=true -Dsysprof=disabled -Dcolord=disabled -Dtracker=disabled \
+		-Dcloudproviders=disabled
+	touch $@
+
+install: $(OBJ)/.configured
+	meson compile -C $(OBJ) -j$(JOBS)
+	meson install -C $(OBJ) --no-rebuild --destdir $(ROOT)
+	set -e; for a in org.gtk.Demo4 org.gtk.WidgetFactory4; do \
+		install -D -m 644 debian/src/icons/$$a.png $(ROOT)/usr/share/icons/hicolor/48x48/apps/$$a.png; \
+		sed -i 's/^Exec=/Exec=env GTK_A11Y=none /' $(ROOT)/usr/share/applications/$$a.desktop; \
+	done
+	set -e; for a in org.gtk.PrintEditor4 org.gtk.gtk4.NodeEditor; do \
+		echo NoDisplay=true >> $(ROOT)/usr/share/applications/$$a.desktop; \
+	done
+
+.PHONY: install

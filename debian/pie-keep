@@ -1,0 +1,7 @@
+build-aux/meson/manifest-check.py
+gdk/win32/rc/gtk.svg
+gdk/x11/gdkx11device.h
+gsk/gpu/shaders/common-gl.glsl
+gtk/gtkapplication-x11.c
+gtk/gtkmountoperation-x11.c
+tests/meson.build

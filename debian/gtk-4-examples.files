@@ -1,0 +1,6 @@
+usr/bin/*
+usr/share/applications/*
+usr/share/bash-completion
+usr/share/glib-2.0/schemas/org.gtk.Demo4.gschema.xml
+usr/share/icons/hicolor/*/apps/org.gtk.*
+usr/share/metainfo
